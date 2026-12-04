@@ -36,6 +36,8 @@ interface Props {
   /** Момент (мс, Date.now()), когда время теста выходит; по истечении вызывается onTimeUp с текущими ответами */
   deadlineAt?: number;
   onTimeUp?: (answers: AnswerMap) => void;
+  /** Админ: свободная навигация по вопросам (назад/вперёд/переход к номеру) без обязательного ответа */
+  freeNav?: boolean;
 }
 
 interface Saved {
@@ -74,7 +76,7 @@ export function clearSaved(key: string | undefined) {
   } catch {}
 }
 
-export default function Runner({ questions, lang, onLang, onFinish, onExit, countErrors, label, persistKey, finishLabel, blind, deadlineAt, onTimeUp }: Props) {
+export default function Runner({ questions, lang, onLang, onFinish, onExit, countErrors, label, persistKey, finishLabel, blind, deadlineAt, onTimeUp, freeNav }: Props) {
   const ids = useMemo(() => questions.map((q) => q.id), [questions]);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [idx, setIdx] = useState(0);
@@ -132,10 +134,19 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
   }, [deadlineAt, ready, now, onTimeUp]);
 
   const next = useCallback(() => {
-    if (!q || !answers[q.id]) return;
+    if (!q) return;
+    if (freeNav && !last) {
+      setIdx((i) => i + 1);
+      return;
+    }
+    if (!answers[q.id]) return;
     if (last) onFinish(answers);
     else setIdx((i) => i + 1);
-  }, [q, answers, last, onFinish]);
+  }, [q, answers, last, onFinish, freeNav]);
+
+  const prev = useCallback(() => {
+    if (freeNav) setIdx((i) => Math.max(0, i - 1));
+  }, [freeNav]);
 
   // клавиатура: A/B/C или 1/2/3 — выбрать, Enter/пробел/→ — далее
   useEffect(() => {
@@ -144,14 +155,17 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
       const k = e.key.toLowerCase();
       if (['a', 'b', 'c'].includes(k)) choose(k as Choice);
       else if (['1', '2', '3'].includes(k)) choose(CHOICES[Number(k) - 1]);
-      else if (k === 'enter' || k === ' ' || k === 'arrowright') {
+      else if (k === 'arrowleft' && freeNav) {
+        e.preventDefault();
+        prev();
+      } else if (k === 'enter' || k === ' ' || k === 'arrowright') {
         e.preventDefault();
         next();
       }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [choose, next]);
+  }, [choose, next, prev, freeNav]);
 
   if (!q) return null;
 
@@ -176,9 +190,25 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
             <div className="h-full rounded-full bg-brand-500 transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
-          <span className="text-xs tabular-nums text-slate-400" data-testid="counter">
-            {idx + 1} / {questions.length}
-          </span>
+          {freeNav ? (
+            <select
+              value={idx}
+              onChange={(e) => setIdx(Number(e.target.value))}
+              className="rounded-lg bg-slate-100 px-1.5 py-1 text-xs tabular-nums text-slate-600"
+              aria-label="Перейти к вопросу"
+              data-testid="jump"
+            >
+              {questions.map((x, i) => (
+                <option key={x.id} value={i}>
+                  {i + 1} / {questions.length}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs tabular-nums text-slate-400" data-testid="counter">
+              {idx + 1} / {questions.length}
+            </span>
+          )}
         </div>
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2 pb-3">
           <div className="flex items-center gap-1.5">
@@ -306,8 +336,13 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
 
       {/* «Далее» */}
       <div className="border-t border-slate-200 bg-ink/95 px-4 pb-safe pt-3 backdrop-blur">
-        <div className="mx-auto max-w-lg">
-          <button className="btn btn-primary w-full" disabled={!chosen} onClick={next} data-testid="next">
+        <div className="mx-auto flex max-w-lg gap-2">
+          {freeNav && (
+            <button className="btn btn-ghost" disabled={idx === 0} onClick={prev} data-testid="prev" aria-label="Предыдущий вопрос">
+              ← Назад
+            </button>
+          )}
+          <button className="btn btn-primary flex-1" disabled={freeNav && !last ? false : !chosen} onClick={next} data-testid="next">
             {last ? finishLabel ?? 'Завершить' : 'Далее'}
           </button>
         </div>

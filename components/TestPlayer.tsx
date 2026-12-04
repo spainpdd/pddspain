@@ -18,6 +18,8 @@ interface Props {
   displayNumber?: number;
   /** Что предложить после сданного теста: следующий тест, проверка (закрепление) или ничего */
   after?: AfterTest;
+  /** Админ: свободно листать вопросы (назад/вперёд/к номеру), без обязательных ответов */
+  adminNav?: boolean;
 }
 
 export type AfterTest =
@@ -34,7 +36,7 @@ async function post(url: string, body: unknown) {
   return data;
 }
 
-export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null }: Props) {
+export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null, adminNav = false }: Props) {
   const router = useRouter();
   const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
   const [phase, setPhase] = useState<Phase>('play');
@@ -155,6 +157,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
           label={label}
           persistKey={key}
           finishLabel={mode === 'test' ? 'Завершить тест' : 'Готово'}
+          freeNav={adminNav}
         />
         {phase === 'submitting' && <Overlay>Проверяем результат…</Overlay>}
         {askExit && phase === 'play' && (
