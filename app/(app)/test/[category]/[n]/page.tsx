@@ -27,7 +27,8 @@ export default async function TestPage({ params }: { params: { category: string;
   if (!questions.length) notFound();
 
   // что идёт после этого теста: проверка (если стоит здесь и ещё не сдана) или следующий тест курса
-  const check = checkpoints.find((c) => c.milestone === item.display);
+  // админу проверки не навязываются: после теста сразу следующий тест (чтобы быстро просмотреть вопросы и картинки)
+  const check = user.is_admin ? undefined : checkpoints.find((c) => c.milestone === item.display);
   const nxt = tests[item.display]; // следующий по сквозному номеру
   const after = check && check.status !== 'passed'
     ? { kind: 'check' as const, milestone: check.milestone, final: check.kind === 'final' }
