@@ -10,11 +10,30 @@ import {
 import { getQuestionOfDay, getQuestionsByIds } from './repo/content';
 import { submitDaily, RuleError } from './repo/progress';
 import { getProfileByTelegramId, getStats, listNotifiable, setNotify, upsertTelegramUser } from './repo/users';
+import { confirmLoginTicket } from './repo/login-tickets';
+import { digestSummary, digestTitle, listDigestPages, listDigestRecipients, logDigest, sentPageIds } from './repo/digest';
 import { choicesOf, type Choice, type Profile } from './types';
 import { isChoice } from './engine';
 
 const HELP =
-  'Команды:\n/question — вопрос дня\n/stats — твои результаты\n/stop — отключить рассылку\n/start — включить рассылку';
+  'Команды:\n🎯 /question — вопрос дня\n📊 /stats — твои результаты\n🔕 /stop — отключить рассылку\n🔔 /start — включить рассылку';
+
+/** Первое сообщение после /start: коротко, что внутри, и кнопка открытия приложения */
+export function welcomeText(firstName: string): string {
+  return [
+    `Привет, ${esc(firstName)}! 👋`,
+    '<b>DGT Права</b> — подготовка к теории DGT на русском.',
+    [
+      '✅ Разбор к каждому вопросу и перевод на русский или армянский',
+      '🎯 Закрепление после каждых 10 тестов, чтобы пройденное не забывалось',
+      '🔁 Ошибки возвращаются на повторение, пока вы их не исправите',
+      '🚦 Каждый день здесь же — «вопрос дня»',
+      '📚 Время от времени — полезные материалы: документы, запись на экзамен, права из других стран',
+    ].join('\n'),
+    'Нажмите кнопку ниже — откроется приложение с тестами.',
+    HELP,
+  ].join('\n\n');
+}
 
 async function sendQuestionOfDay(tg: TgCall, chatId: number, profile: Profile, prefix = '') {
   const q = await getQuestionOfDay(madridDateKey());
@@ -50,7 +69,8 @@ export async function handleUpdate(update: any, tg: TgCall = callTelegram): Prom
   if (!m?.text || !m.from || m.chat?.type !== 'private') return;
 
   const chatId: number = m.chat.id;
-  const cmd = String(m.text).trim().split(/[\s@]/)[0].toLowerCase();
+  const text = String(m.text).trim();
+  const cmd = text.split(/[\s@]/)[0].toLowerCase();
 
   if (cmd === '/start' || cmd === '/resume') {
     // контакт сохраняется сразу: человек мог ещё не входить на сайт
@@ -58,10 +78,29 @@ export async function handleUpdate(update: any, tg: TgCall = callTelegram): Prom
       id: m.from.id, first_name: m.from.first_name, last_name: m.from.last_name, username: m.from.username,
     });
     await setNotify(profile.id, true);
+
+    // Вход через бота напрямую (кнопка «Войти через Telegram» на сайте): /start login_<token>
+    const payload = text.slice(cmd.length).trim();
+    if (payload.startsWith('login_')) {
+      const ticketToken = payload.slice('login_'.length);
+      const confirmed = await confirmLoginTicket(ticketToken, m.from.id);
+      if (confirmed) {
+        await tg('sendMessage', {
+          chat_id: chatId,
+          parse_mode: 'HTML',
+          text: `✅ Вход подтверждён, ${esc(m.from.first_name || '')}! Вернитесь на сайт — вы уже авторизованы. Или нажмите кнопку ниже, чтобы открыть приложение здесь.\n\n${HELP}`,
+          // ссылка входит в аккаунт в том браузере, где её откроют (встроенный браузер Telegram, браузер на ПК)
+          reply_markup: openAppKeyboard(`/api/auth/telegram/ticket/${ticketToken}/enter`),
+        });
+        return;
+      }
+      // тикет не найден/истёк/уже использован — не молчим, просто идём дальше обычным приветствием
+    }
+
     await tg('sendMessage', {
       chat_id: chatId,
       parse_mode: 'HTML',
-      text: `Привет, ${esc(m.from.first_name || '')}! Я присылаю «вопрос дня» и твои результаты по подготовке к экзамену DGT.\n\n${HELP}`,
+      text: welcomeText(m.from.first_name || ''),
       reply_markup: openAppKeyboard('/dashboard'),
     });
     return;
@@ -162,6 +201,51 @@ export async function sendDailyBroadcast(tg: TgCall = callTelegram, delayMs = 40
   return res;
 }
 
+/** Текст рассылки «Полезно»: заголовок и краткое описание материала + приглашение прочитать в приложении */
+export function usefulDigestText(p: { icon: string | null; title: string; summary: string }): string {
+  return [
+    '📚 <b>Из раздела «Полезно»</b>',
+    `${p.icon ? esc(p.icon) + ' ' : ''}<b>${esc(p.title)}</b>${p.summary ? `\n\n${esc(p.summary)}` : ''}`,
+    '<i>Откройте материал в приложении — там всё подробно, с шагами и ссылками.</i>',
+  ].join('\n\n');
+}
+
+/**
+ * Рассылка материалов из «Полезно»: каждому, кто не заходил 2+ дня, — первый ещё не присланный ему материал.
+ * Запускается по расписанию 2 раза в неделю (vercel.json). Отключается /stop или переключателем в профиле.
+ */
+export async function sendUsefulDigest(tg: TgCall = callTelegram, delayMs = 40) {
+  const pages = await listDigestPages();
+  const users = pages.length ? await listDigestRecipients() : [];
+  const res = { candidates: users.length, sent: 0, blocked: 0, failed: 0, nothing_new: 0 };
+  for (const u of users) {
+    const seen = await sentPageIds(u.id);
+    const page = pages.find((p) => !seen.has(p.id));
+    if (!page) {
+      res.nothing_new++;
+      continue;
+    }
+    const lang = u.trans_lang === 'hy' ? 'hy' : 'ru';
+    try {
+      await tg('sendMessage', {
+        chat_id: u.telegram_id,
+        parse_mode: 'HTML',
+        text: usefulDigestText({ icon: page.icon, title: digestTitle(page, lang), summary: digestSummary(page, lang) }),
+        reply_markup: openAppKeyboard(`/useful/${page.slug}`, 'Читать в приложении'),
+      });
+      await logDigest(u.id, page.id);
+      res.sent++;
+    } catch (e) {
+      if (e instanceof TelegramError && e.blocked) {
+        await setNotify(u.id, false);
+        res.blocked++;
+      } else res.failed++;
+    }
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return res;
+}
+
 /** Уведомление о покупке (если у пользователя есть чат с ботом — иначе тихо игнорируем) */
 export async function notifyPaid(telegramId: number, until: string, tg: TgCall = callTelegram) {
   if (!env.botToken) return;
@@ -171,4 +255,20 @@ export async function notifyPaid(telegramId: number, until: string, tg: TgCall =
     text: `✅ Оплата получена. Доступ открыт до <b>${new Date(until).toLocaleDateString('ru-RU')}</b>. Удачи на экзамене!`,
     reply_markup: openAppKeyboard('/test'),
   }).catch(() => {});
+}
+
+/** Уведомление о подарочном доступе от администратора */
+export async function notifyGift(telegramId: number, until: string, tg: TgCall = callTelegram): Promise<boolean> {
+  if (!env.botToken) return false;
+  try {
+    await tg('sendMessage', {
+      chat_id: telegramId,
+      parse_mode: 'HTML',
+      text: `🎁 Вам открыт доступ ко всем тестам до <b>${new Date(until).toLocaleDateString('ru-RU')}</b>. Удачи на экзамене!`,
+      reply_markup: openAppKeyboard('/test'),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

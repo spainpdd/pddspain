@@ -32,11 +32,6 @@ export const env = {
       .map((s) => Number(s.trim()))
       .filter((n) => Number.isFinite(n) && n > 0);
   },
-  /** Сколько первых тестов открыто без оплаты (0 — всё платно) */
-  get freeTests() {
-    const n = Number(process.env.FREE_TESTS ?? '1');
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
-  },
   /** Отдавать ли пользователям вопросы со статусом прав unverified (по умолчанию — нет) */
   get serveUnverified() {
     return bool(process.env.SERVE_UNVERIFIED_QUESTIONS, false);
@@ -54,6 +49,30 @@ export const env = {
   },
   get stripeWebhookSecret() {
     return process.env.STRIPE_WEBHOOK_SECRET || '';
+  },
+  /** Prodamus: адрес формы оплаты (не секрет; можно переопределить через PRODAMUS_FORM_URL). Секретные ключи — только в Vercel */
+  get prodamusFormUrl() {
+    return process.env.PRODAMUS_FORM_URL || 'https://pravaes.payform.ru';
+  },
+  /** Секретный ключ формы (кабинет Prodamus → Настройки → Подпись): подписывает ссылку и вебхук */
+  get prodamusSecret() {
+    return process.env.PRODAMUS_SECRET || '';
+  },
+  /** Необязательно: второй ключ для подписи вебхуков (например, сервисный). Проверка принимает любой из двух */
+  get prodamusWebhookSecret() {
+    return process.env.PRODAMUS_WEBHOOK_SECRET || '';
+  },
+  /** Необязательно: идентификатор интеграции (sys), если Prodamus его выдал */
+  get prodamusSys() {
+    return process.env.PRODAMUS_SYS || '';
+  },
+  /** Тестовый режим: в ссылку добавляется demo_mode=1, тестовые платежи принимаются и открывают доступ */
+  get prodamusTest() {
+    return bool(process.env.PRODAMUS_TEST, false);
+  },
+  /** Подписывать ссылку на оплату (signature). Выключать только если форма отвергает подпись */
+  get prodamusSignLink() {
+    return bool(process.env.PRODAMUS_SIGN_LINK, true);
   },
   get cronSecret() {
     return process.env.CRON_SECRET || '';

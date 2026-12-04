@@ -6,6 +6,7 @@ import { getStats, getProfileByTelegramId } from '../lib/repo/users';
 import { TelegramError } from '../lib/telegram';
 import { getQuestionOfDay } from '../lib/repo/content';
 import { madridDateKey } from '../lib/engine';
+import { createLoginTicket, getLoginTicket } from '../lib/repo/login-tickets';
 
 let db: Db;
 const calls: { method: string; payload: any }[] = [];
@@ -38,13 +39,32 @@ describe('бот', () => {
     expect(calls[0].payload.text).toContain('вопрос дня');
   });
 
+  it('/start login_<token> подтверждает вход через бота (кнопка на сайте) и отдельно приветствует', async () => {
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://example.test';
+    const token = await createLoginTicket();
+    await handleUpdate(msg(5559, `/start login_${token}`), tg);
+    expect(await getLoginTicket(token)).toMatchObject({ status: 'confirmed', telegram_id: 5559 });
+    expect(calls[0].payload.text).toContain('Вход подтверждён');
+    // кнопка «Открыть приложение» входит в аккаунт в любом браузере, где её откроют
+    const url = calls[0].payload.reply_markup?.inline_keyboard?.[0]?.[0]?.url as string | undefined;
+    expect(url).toBe(`https://example.test/api/auth/telegram/ticket/${token}/enter`);
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+  });
+
+  it('/start с несуществующим/истёкшим тикетом не падает — обычное приветствие', async () => {
+    await handleUpdate(msg(5560, '/start login_does-not-exist'), tg);
+    expect(calls[0].payload.text).toContain('вопрос дня');
+    const p = await getProfileByTelegramId(5560);
+    expect(p).not.toBeNull(); // контакт всё равно сохраняется
+  });
+
   it('/question присылает вопрос дня с оригиналом и переводом и кнопками A/B/C', async () => {
     await handleUpdate(msg(5552, '/start'), tg);
     calls.length = 0;
     await handleUpdate(msg(5552, '/question'), tg);
     const p = calls[0].payload;
-    expect(p.text).toContain('ES');
-    expect(p.text).toContain('RU');
+    expect(p.text).toContain('🇪🇸 Español');
+    expect(p.text).toContain('🇷🇺 Русский');
     expect(p.text).toContain('Вопрос RU');
     expect(p.reply_markup.inline_keyboard[0].map((b: any) => b.text)).toEqual(['A', 'B', 'C']);
     expect(p.reply_markup.inline_keyboard[0][0].callback_data).toMatch(/^d:[0-9a-f-]{36}:a$/);

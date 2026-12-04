@@ -1,15 +1,18 @@
 /**
  * Правила обучения — чистые функции без обращения к БД (легко тестировать).
  *
- *  • Тесты идут по порядку (1…90). Следующий открывается, когда предыдущий «сдан».
+ *  • Тесты идут одним курсом по порядку (1…N). Следующий открывается, когда предыдущий «сдан».
+ *  • После каждых 10 тестов — проверка («закрепление»): k+2 случайных теста из пройденных, по 30 минут
+ *    на тест, не больше 2 ошибок в каждом; пока она не сдана, следующий тест закрыт.
+ *    После последнего теста — финальная проверка из 15 случайных тестов.
  *  • 0 ошибок           → тест сдан, идём дальше.
  *  • 1–2 ошибки         → тест сдан; эти ошибки сразу даются на повторное решение
  *                          и одновременно сохраняются в раздел «Ошибки».
  *  • 3 и более ошибок   → тест НЕ сдан, следующий закрыт, пока не получится ≤ 2.
- *  • Раздел «Ошибки»    → выдаёт по 5 ранее ошибочных вопросов; верный ответ
- *                          в разделе убирает вопрос из очереди.
+ *  • Раздел «Ошибки»    → выдаёт по 5 ранее ошибочных вопросов. Каждая ошибка добавляет вопросу
+ *                          одно «повторение», верный ответ в разделе снимает одно.
  */
-import type { Choice, TestCategory, TestListItem } from './types';
+import type { Choice, TestCategory, TestListItem, TestStatus } from './types';
 
 export const TEST_COUNT = 90;
 export const TEST_SIZE = 30;
@@ -17,9 +20,13 @@ export const MAX_ERRORS = 2;
 export const ERRORS_BATCH = 5;
 
 export const ACCESS_DAYS = 100;
-export const PRICE_CENTS = 5000;
+/** Цена по умолчанию (используется, пока в app_config нет своей записи) */
+export const PRICE_CENTS = 4900;
 /** На сколько дней продлевается доступ по гарантии после несданного экзамена */
 export const GUARANTEE_EXTENSION_DAYS = 30;
+
+/** Сколько первых тестов входят в пул «можно решить один бесплатно сегодня» */
+export const FREE_TEST_POOL = 20;
 
 export type TestOutcome = 'perfect' | 'pass_review' | 'fail';
 
@@ -34,48 +41,118 @@ export function isPassed(errors: number): boolean {
 }
 
 /**
- * Статусы тестов по порядку. `numbers` — номера существующих (игровых) тестов
- * по возрастанию, `passed` — множество сданных.
- * Первый тест всегда доступен; каждый следующий — если предыдущий сдан.
+ * Статусы тестов курса. Тесты идут подряд 1…total (сквозной номер `display`).
+ * Тест открыт, если предыдущий сдан и — когда предыдущий был «контрольным» (кратен 10, не последний) —
+ * сдана проверка после него. Первый тест открыт всегда.
  */
-export function computeStatuses(
-  numbers: number[],
-  passed: Set<number>,
-): Map<number, 'locked' | 'available' | 'passed'> {
-  const out = new Map<number, 'locked' | 'available' | 'passed'>();
-  let prevPassed = true;
-  for (const n of numbers) {
-    if (passed.has(n)) out.set(n, 'passed');
-    else out.set(n, prevPassed ? 'available' : 'locked');
-    prevPassed = passed.has(n);
+export function computeCourseStatuses(total: number, passed: Set<number>, cleared: Set<number>): Map<number, TestStatus> {
+  const out = new Map<number, TestStatus>();
+  let open = true;
+  for (let d = 1; d <= total; d++) {
+    out.set(d, passed.has(d) ? 'passed' : open ? 'available' : 'locked');
+    open = passed.has(d) && (!isMidMilestone(d, total) || cleared.has(d));
   }
   return out;
 }
 
-/** Первый несданный доступный тест раздела «official» (для кнопки «Продолжить» на главной) */
-export function currentTest(list: Pick<TestListItem, 'category' | 'number' | 'status'>[]): number | null {
-  return list.find((t) => t.category === 'official' && t.status === 'available')?.number ?? null;
+// ---------------------------------------------------------------- проверки (закрепление)
+
+/** Через сколько тестов ставится промежуточная проверка */
+export const MID_STEP = 10;
+/** Сколько тестов в финальной проверке */
+export const FINAL_TESTS = 15;
+/** Минут на каждый тест проверки */
+export const CHECK_MINUTES = 30;
+
+export type CheckKind = 'mid' | 'final';
+export type CheckStatus = 'locked' | 'available' | 'passed';
+
+export interface Milestone {
+  /** после какого по счёту теста курса */
+  milestone: number;
+  kind: CheckKind;
+  /** сколько случайных тестов входит в проверку */
+  tests: number;
 }
 
-/** Следующий по порядку тест после n (если он существует) */
-export function nextAfter(numbers: number[], n: number): number | null {
-  const i = numbers.indexOf(n);
-  return i >= 0 && i + 1 < numbers.length ? numbers[i + 1] : null;
+export function isMidMilestone(m: number, total: number): boolean {
+  return m > 0 && m < total && m % MID_STEP === 0;
+}
+
+/** Все проверки курса из `total` тестов: после 10, 20, … (3, 4, 5… теста) и финальная после последнего (15 тестов) */
+export function checkpointMilestones(total: number): Milestone[] {
+  const out: Milestone[] = [];
+  for (let m = MID_STEP; m < total; m += MID_STEP) out.push({ milestone: m, kind: 'mid', tests: m / MID_STEP + 2 });
+  if (total > 0) out.push({ milestone: total, kind: 'final', tests: FINAL_TESTS });
+  return out;
+}
+
+export interface CheckpointInfo extends Milestone {
+  status: CheckStatus;
+}
+
+/** Проверка доступна, когда сданы все тесты курса до неё включительно; сданной она остаётся навсегда */
+export function computeCheckpoints(total: number, passed: Set<number>, cleared: Set<number>): CheckpointInfo[] {
+  return checkpointMilestones(total).map((m) => {
+    let all = true;
+    for (let d = 1; d <= m.milestone && all; d++) all = passed.has(d);
+    return { ...m, status: cleared.has(m.milestone) ? 'passed' : all ? 'available' : 'locked' };
+  });
+}
+
+/** Бесплатно можно проверки в пределах бесплатного пула тестов, остальное — по подписке */
+export function canOpenCheckpoint(milestone: number, paid: boolean): boolean {
+  return paid || milestone <= FREE_TEST_POOL;
+}
+
+/** Случайные `n` разных элементов (частичный Фишер — Йейтс); `rnd` подставляется в тестах */
+export function pickRandom<T>(items: T[], n: number, rnd: () => number = Math.random): T[] {
+  const a = [...items];
+  const k = Math.min(Math.max(n, 0), a.length);
+  for (let i = 0; i < k; i++) {
+    const j = i + Math.floor(rnd() * (a.length - i));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, k);
+}
+
+/** Проверка сдана, если в КАЖДОМ тесте не больше MAX_ERRORS ошибок (неотвеченные считаются ошибками) */
+export function checkpointPassed(results: { errors: number }[]): boolean {
+  return results.length > 0 && results.every((r) => r.errors <= MAX_ERRORS);
+}
+
+/** Первый несданный открытый тест курса (для кнопки «Продолжить» на главной) */
+export function currentTest<T extends Pick<TestListItem, 'status'>>(list: T[]): T | null {
+  return list.find((t) => t.status === 'available') ?? null;
+}
+
+/**
+ * Единый список тестов для пользователя: сначала «official», потом «mixed» (каждая группа по номерам).
+ * `display` — сквозной номер в этом списке (1, 2, 3 …): именно он показывается на плитках и в плеере,
+ * потому что собственные номера в категориях пересекаются.
+ */
+export function orderTests<T extends { category: TestCategory; number: number }>(list: T[]): (T & { display: number })[] {
+  const byCat = (c: TestCategory) => list.filter((t) => t.category === c).sort((a, b) => a.number - b.number);
+  return [...byCat('official'), ...byCat('mixed')].map((t, i) => ({ ...t, display: i + 1 }));
 }
 
 export interface ErrorRow {
   question_id: string;
   times_wrong: number;
+  /** сколько повторений ещё нужно (по умолчанию 1) */
+  pending?: number;
   last_seen_at: string | Date;
 }
 
-/** Порядок выдачи ошибок: давно не показывали → раньше; при равенстве — чаще ошибался → раньше */
+/** Порядок выдачи ошибок: давно не показывали → раньше; при равенстве — больше повторений, затем чаще ошибался */
 export function pickErrorBatch<T extends ErrorRow>(rows: T[], size = ERRORS_BATCH): T[] {
   return [...rows]
     .sort((a, b) => {
       const ta = new Date(a.last_seen_at).getTime();
       const tb = new Date(b.last_seen_at).getTime();
       if (ta !== tb) return ta - tb;
+      const pa = a.pending ?? 1, pb = b.pending ?? 1;
+      if (pa !== pb) return pb - pa;
       return b.times_wrong - a.times_wrong;
     })
     .slice(0, size);
@@ -88,10 +165,41 @@ export function hasPaidAccess(accessUntil: string | Date | null | undefined, now
   return new Date(accessUntil).getTime() > now.getTime();
 }
 
-/** Можно ли открыть тест n: платный доступ либо тест входит в бесплатные */
-/** «mixed» — без платного доступа, всегда открыт */
-export function canOpenTest(category: TestCategory, n: number, paid: boolean, freeTests: number): boolean {
-  return category === 'mixed' || paid || n <= freeTests;
+export interface FreeAccess {
+  paid: boolean;
+  /** Сквозной номер нового (ещё не сданного) теста, который пользователь уже начал сегодня (null — ещё нет) */
+  todayFreeTest: number | null;
+}
+
+/**
+ * Можно ли открыть тест курса (порядок «по очереди» задаёт computeCourseStatuses).
+ *  • платный доступ — открыто всё, что открыто по очереди.
+ *  • иначе          — бесплатно только тесты 1…FREE_TEST_POOL: уже сданные — всегда
+ *                      (повторение), а новый — один в день (тот, что начат сегодня,
+ *                      либо ещё не начатый).
+ */
+export function canOpenTest(t: { display: number; status: TestStatus }, acc: FreeAccess): boolean {
+  if (acc.paid) return true;
+  if (t.display > FREE_TEST_POOL) return false;
+  if (t.status === 'passed') return true;
+  return acc.todayFreeTest === null || acc.todayFreeTest === t.display;
+}
+
+/** «Готовность к экзамену»: доля сданных тестов от их общего числа, 0…100 */
+export function readinessPercent(passedTests: number, totalTests: number): number {
+  if (totalTests <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((passedTests / totalTests) * 100)));
+}
+
+export type ErrorTone = 'perfect' | 'one' | 'two' | 'bad' | 'none';
+
+/** Цвет плитки по лучшему результату: 0 ошибок — зелёный, 1 — жёлтый, 2 — оранжевый, 3+ — красный */
+export function errorTone(bestErrors: number | null | undefined): ErrorTone {
+  if (bestErrors === null || bestErrors === undefined) return 'none';
+  if (bestErrors <= 0) return 'perfect';
+  if (bestErrors === 1) return 'one';
+  if (bestErrors === 2) return 'two';
+  return 'bad';
 }
 
 export function addDays(base: Date, days: number): Date {
@@ -166,3 +274,4 @@ export function madridDateKey(now = new Date()): string {
 export function isChoice(x: unknown): x is Choice {
   return x === 'a' || x === 'b' || x === 'c';
 }
+

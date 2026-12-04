@@ -14,14 +14,14 @@ export default async function AdminTest({ params }: { params: { category: string
   if (!slots.length) notFound();
   return (
     <div>
-      <Link href="/admin/tests" className="text-sm text-slate-500 hover:text-slate-300">← Все тесты</Link>
+      <Link href="/admin/tests" className="text-sm text-slate-500 hover:text-slate-700">← Все тесты</Link>
       <h1 className="mb-1 mt-2 text-2xl font-bold">
         Тест {n} <span className="text-base font-normal text-slate-500">({category === 'official' ? 'официальный' : 'дополнительный'})</span>
       </h1>
       <p className="mb-5 text-sm text-slate-400">
         Чтобы заменить вопрос, вставьте ID другого вопроса (его видно в адресе страницы редактирования) и нажмите «Заменить». Один вопрос не может стоять в тесте дважды.
       </p>
-      <div className="card divide-y divide-slate-800/70">
+      <div className="card divide-y divide-slate-200/70">
         {slots.map((s: any) => (
           <div key={s.position} className={cn('flex flex-wrap items-center gap-3 p-3', !s.is_active && 'opacity-60')}>
             <span className="w-7 text-right text-sm text-slate-500">{s.position}</span>

@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { Content, Lang, PlayerQuestion } from './types';
+import type { Pricing } from './repo/config';
+import { formatMoney, type ShowCurrency } from './currency';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -14,6 +16,11 @@ export function pick(q: PlayerQuestion, lang: Lang): Content | null {
 export function formatDate(iso: string | null | undefined) {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Madrid' });
+}
+
+/** Цена для отображения в выбранной валюте (см. lib/currency.ts) */
+export function formatPrice(p: Pricing, cur: ShowCurrency = 'EUR'): string {
+  return formatMoney(p, cur);
 }
 
 export function plural(n: number, one: string, few: string, many: string) {

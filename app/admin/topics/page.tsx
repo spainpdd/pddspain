@@ -12,14 +12,14 @@ export default async function TopicsPage() {
         Переименуйте тему — изменится у всех её вопросов. Если новое имя совпадает с существующей темой, темы объединятся. Пустое имя = «без темы».
         Назначить тему отдельным вопросам можно в редакторе вопроса или массово в списке вопросов.
       </p>
-      <div className="card divide-y divide-slate-800/70">
+      <div className="card divide-y divide-slate-200/70">
         {topics.map((t) => (
           <div key={t.topic ?? '__null'} className="flex flex-wrap items-center justify-between gap-3 p-3" data-testid="topic-row">
             <div className="flex items-center gap-3">
               <Link href={t.topic ? `/admin/questions?topic=${encodeURIComponent(t.topic)}` : '/admin/questions'} className="min-w-[8rem] font-medium hover:text-brand-400">
                 {t.topic ?? <span className="text-slate-500">без темы</span>}
               </Link>
-              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-400">{t.n}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-400">{t.n}</span>
             </div>
             {t.topic && <RenameTopic topic={t.topic} topics={names} />}
           </div>
