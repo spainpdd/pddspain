@@ -100,7 +100,9 @@ export default async function DashboardPage() {
       </div>
 
       <div className="card mt-6 p-4 text-sm">
-        {acc.paid ? (
+        {acc.isAdmin && !acc.subscribed ? (
+          <p className="text-slate-700">Администратор: все тесты открыты без ограничений.</p>
+        ) : acc.paid ? (
           <p className="text-slate-700">
             Доступ открыт до <b>{formatDate(user.access_until)}</b>{' '}
             <span className="text-slate-500">

@@ -29,10 +29,14 @@ export async function requireAdmin(): Promise<Profile> {
 }
 
 export async function accessInfo(p: Profile) {
-  const paid = hasPaidAccess(p.access_until);
-  const daysLeft = paid ? Math.ceil((new Date(p.access_until!).getTime() - Date.now()) / 86_400_000) : 0;
+  const isAdmin = !!p.is_admin;
+  /** настоящая подписка (оплаченные дни) */
+  const subscribed = hasPaidAccess(p.access_until);
+  /** админу открыто всё, как при оплате: нужно, чтобы проверять любые тесты и вопросы */
+  const paid = isAdmin || subscribed;
+  const daysLeft = subscribed ? Math.ceil((new Date(p.access_until!).getTime() - Date.now()) / 86_400_000) : 0;
   const todayFreeTest = paid ? null : await getTodayFreeTest(p.id);
-  return { paid, daysLeft, todayFreeTest };
+  return { paid, subscribed, isAdmin, daysLeft, todayFreeTest };
 }
 
 /** Защита от CSRF для изменяющих запросов: Origin должен совпадать с Host */

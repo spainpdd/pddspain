@@ -50,14 +50,15 @@ export default async function ProfilePage() {
       <section>
         <h2 className="mb-2 text-sm font-semibold text-slate-400">Подписка</h2>
         <div className="card space-y-3 p-4 text-sm">
-          {acc.paid ? (
+          {acc.isAdmin && <p className="text-slate-700">Администратор: все тесты открыты без ограничений.</p>}
+          {acc.subscribed ? (
             <p>Доступ до <b>{formatDate(user.access_until)}</b> · осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')}</p>
-          ) : (
+          ) : acc.isAdmin ? null : (
             <p className="text-slate-700">
               {user.access_until ? `Доступ закончился ${formatDate(user.access_until)}.` : 'Подписки нет.'}
             </p>
           )}
-          <Link href="/pay" className="btn btn-primary btn-sm">{acc.paid ? 'Продлить доступ' : `Открыть доступ — от ${formatPrice(pricing.week, getDisplayCurrency(user.trans_lang))}`}</Link>
+          <Link href="/pay" className="btn btn-primary btn-sm">{acc.subscribed ? 'Продлить доступ' : `Открыть доступ — от ${formatPrice(pricing.week, getDisplayCurrency(user.trans_lang))}`}</Link>
         </div>
       </section>
 

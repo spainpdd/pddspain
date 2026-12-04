@@ -41,7 +41,7 @@ export default async function PayPage() {
             <li key={t} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 text-green-600" />{t}</li>
           ))}
         </ul>
-        {acc.paid && <p className="mt-5 text-xs text-slate-500">Сейчас доступ до {formatDate(user.access_until)}; купленные дни добавятся к этому сроку.</p>}
+        {acc.subscribed && <p className="mt-5 text-xs text-slate-500">Сейчас доступ до {formatDate(user.access_until)}; купленные дни добавятся к этому сроку.</p>}
       </div>
     </div>
   );

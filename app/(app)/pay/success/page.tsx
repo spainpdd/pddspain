@@ -13,7 +13,7 @@ export default async function PaySuccess() {
   const acc = await accessInfo(user);
   return (
     <div className="pt-16 text-center">
-      <PayStatus initiallyPaid={acc.paid} />
+      <PayStatus initiallyPaid={acc.subscribed} />
     </div>
   );
 }

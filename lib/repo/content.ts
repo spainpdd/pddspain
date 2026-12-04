@@ -76,6 +76,8 @@ export async function getCourse(userId: string, q?: Queryable): Promise<Course> 
     ),
   );
   const statuses = computeCourseStatuses(ordered.length, passed, cleared);
+  // админ видит и открывает любые тесты, не проходя их по очереди
+  const isAdmin = !!(await db.query<{ is_admin: boolean }>('select is_admin from profiles where id = $1', [userId]))[0]?.is_admin;
   const tests: TestListItem[] = ordered.map((t) => {
     const p: any = pm.get(`${t.category}:${t.number}`);
     const st = statuses.get(t.display)!;
@@ -84,7 +86,7 @@ export async function getCourse(userId: string, q?: Queryable): Promise<Course> 
       number: t.number,
       display: t.display,
       playable: t.playable,
-      status: env.unlockAllTests && st === 'locked' ? 'available' : st,
+      status: (env.unlockAllTests || isAdmin) && st === 'locked' ? 'available' : st,
       attempts: p?.attempts ?? 0,
       best_errors: p?.best_errors ?? null,
       last_errors: p?.last_errors ?? null,
