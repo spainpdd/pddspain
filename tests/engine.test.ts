@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   evaluateTest, computeCourseStatuses, pickErrorBatch, extendAccess, decideClaim, dailyIndex,
   madridDateKey, hasPaidAccess, canOpenTest, currentTest, readinessPercent, errorTone, orderTests,
-  checkpointMilestones, computeCheckpoints, canOpenCheckpoint, pickRandom, checkpointPassed, isMidMilestone,
+  checkpointMilestones, computeCheckpoints, canOpenCheckpoint, pickRandom, checkpointPassed, isMidMilestone, freeTestsLeft,
 } from '../lib/engine';
 
 describe('evaluateTest', () => {
@@ -66,9 +66,9 @@ describe('проверки (закрепление)', () => {
     expect(computeCheckpoints(25, p, new Set([10]))[0].status).toBe('passed');
     expect(computeCheckpoints(25, p, new Set())[1].status).toBe('locked');
   });
-  it('без подписки — только проверки в бесплатном пуле (до 20)', () => {
+  it('без подписки — только первая проверка (после бесплатных 10 тестов)', () => {
     expect(canOpenCheckpoint(10, false)).toBe(true);
-    expect(canOpenCheckpoint(20, false)).toBe(true);
+    expect(canOpenCheckpoint(20, false)).toBe(false);
     expect(canOpenCheckpoint(30, false)).toBe(false);
     expect(canOpenCheckpoint(30, true)).toBe(true);
   });
@@ -117,24 +117,36 @@ describe('доступ', () => {
     expect(hasPaidAccess('2026-09-22T00:00:00Z', now)).toBe(true);
   });
   it('canOpenTest: платный доступ открывает всё, что открыто по очереди', () => {
-    expect(canOpenTest({ display: 50, status: 'available' }, { paid: true, todayFreeTest: null })).toBe(true);
+    expect(canOpenTest({ display: 50, status: 'available' }, { paid: true, todayFreeTests: [], freeDailyLimit: 0 })).toBe(true);
   });
-  it('canOpenTest: без оплаты — один бесплатный тест в день из первых 20 (сквозной номер курса)', () => {
-    const noFree = { paid: false, todayFreeTest: null };
+  it('canOpenTest: без оплаты — один бесплатный тест в день из первых 10 (сквозной номер курса)', () => {
+    const noFree = { paid: false, todayFreeTests: [] as number[], freeDailyLimit: 1 };
     expect(canOpenTest({ display: 1, status: 'available' }, noFree)).toBe(true);
-    expect(canOpenTest({ display: 20, status: 'available' }, noFree)).toBe(true);
-    expect(canOpenTest({ display: 21, status: 'available' }, noFree)).toBe(false);
+    expect(canOpenTest({ display: 10, status: 'available' }, noFree)).toBe(true);
+    expect(canOpenTest({ display: 11, status: 'available' }, noFree)).toBe(false);
     expect(canOpenTest({ display: 50, status: 'available' }, noFree)).toBe(false); // дополнительные тесты больше не бесплатны для всех
     // уже выбран тест 5 сегодня — он и только он новый доступен
-    const picked5 = { paid: false, todayFreeTest: 5 };
+    const picked5 = { paid: false, todayFreeTests: [5], freeDailyLimit: 1 };
     expect(canOpenTest({ display: 5, status: 'available' }, picked5)).toBe(true);
     expect(canOpenTest({ display: 7, status: 'available' }, picked5)).toBe(false);
   });
   it('canOpenTest: уже сданный тест free-пользователь открывает повторно, даже если сегодня начат другой', () => {
-    const acc = { paid: false, todayFreeTest: 3 };
+    const acc = { paid: false, todayFreeTests: [3], freeDailyLimit: 1 };
     expect(canOpenTest({ display: 1, status: 'passed' }, acc)).toBe(true);
     expect(canOpenTest({ display: 3, status: 'available' }, acc)).toBe(true);
     expect(canOpenTest({ display: 4, status: 'available' }, acc)).toBe(false);
+  });
+  it('canOpenTest: в первый день — три новых бесплатных теста, четвёртый закрыт', () => {
+    const day1 = (started: number[]) => ({ paid: false, todayFreeTests: started, freeDailyLimit: 3 });
+    expect(canOpenTest({ display: 1, status: 'available' }, day1([]))).toBe(true);
+    expect(canOpenTest({ display: 2, status: 'available' }, day1([1]))).toBe(true);
+    expect(canOpenTest({ display: 3, status: 'available' }, day1([1, 2]))).toBe(true);
+    expect(canOpenTest({ display: 4, status: 'available' }, day1([1, 2, 3]))).toBe(false); // лимит выбран
+    expect(canOpenTest({ display: 3, status: 'available' }, day1([1, 2, 3]))).toBe(true); // начатый сегодня — можно продолжать
+    expect(canOpenTest({ display: 1, status: 'passed' }, day1([1, 2, 3]))).toBe(true); // сданный — повторение всегда
+    expect(freeTestsLeft(day1([1]))).toBe(2);
+    expect(freeTestsLeft(day1([1, 2, 3]))).toBe(0);
+    expect(freeTestsLeft({ paid: false, todayFreeTests: [], freeDailyLimit: 1 })).toBe(1);
   });
   it('readinessPercent: сданные тесты к общему числу', () => {
     expect(readinessPercent(1, 90)).toBe(1);

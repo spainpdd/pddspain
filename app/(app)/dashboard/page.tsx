@@ -6,7 +6,7 @@ import { getCourse } from '@/lib/repo/content';
 import { getPlanPrices } from '@/lib/repo/config';
 import { PLANS, perDayAmount } from '@/lib/plans';
 import { getDisplayCurrency } from '@/lib/site-currency';
-import { TEST_COUNT, currentTest, canOpenTest, canOpenCheckpoint, readinessPercent } from '@/lib/engine';
+import { TEST_COUNT, FIRST_DAY_FREE_TESTS, FREE_TEST_POOL, currentTest, canOpenTest, canOpenCheckpoint, readinessPercent } from '@/lib/engine';
 import InstallHint from '@/components/InstallHint';
 import StatsModal from '@/components/StatsModal';
 import { formatDate, formatPrice, plural } from '@/lib/utils';
@@ -112,7 +112,10 @@ export default async function DashboardPage() {
         ) : (
           <div className="flex items-center justify-between gap-3">
             <p className="text-slate-400">
-              Бесплатно: 1 тест в день (из первых 20). Полный доступ — {priceText} ({perDayText}).
+              {acc.freeFirstDay
+                ? `Бесплатно: ${FIRST_DAY_FREE_TESTS} теста в первый день, дальше по одному в день (из первых ${FREE_TEST_POOL}).`
+                : `Бесплатно: 1 тест в день (из первых ${FREE_TEST_POOL}).`}{' '}
+              Полный доступ — {priceText} ({perDayText}).
             </p>
             <Link href="/pay" className="btn btn-primary btn-sm shrink-0">
               Открыть

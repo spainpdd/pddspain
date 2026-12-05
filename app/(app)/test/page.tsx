@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Lock, Check, Target, Trophy, ChevronRight } from 'lucide-react';
 import { accessInfo, requireUser } from '@/lib/auth';
 import { getCourse } from '@/lib/repo/content';
-import { canOpenCheckpoint, canOpenTest, CHECK_MINUTES, errorTone, MAX_ERRORS, type CheckpointInfo, type ErrorTone } from '@/lib/engine';
+import { canOpenCheckpoint, canOpenTest, CHECK_MINUTES, errorTone, FIRST_DAY_FREE_TESTS, MAX_ERRORS, type CheckpointInfo, type ErrorTone } from '@/lib/engine';
 import { plural } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +37,11 @@ export default async function TestsListPage() {
 
       {!acc.paid && (
         <div className="card mt-3 p-3.5 text-sm text-slate-600" data-testid="free-banner">
-          Доступен 1 бесплатный тест в день. Следующий откроется завтра.{' '}
+          {acc.freeFirstDay
+            ? acc.freeLeft > 0
+              ? `Первый день: доступно ${acc.freeLeft} из ${FIRST_DAY_FREE_TESTS} бесплатных тестов. Дальше — по одному в день.`
+              : `Сегодня вы прошли ${FIRST_DAY_FREE_TESTS} бесплатных теста. Следующий откроется завтра, дальше — по одному в день.`
+            : 'Доступен 1 бесплатный тест в день. Следующий откроется завтра.'}{' '}
           <Link href="/pay" className="font-medium text-brand-600 underline">
             Открыть все тесты без ограничений
           </Link>

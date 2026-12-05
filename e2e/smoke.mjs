@@ -150,13 +150,31 @@ try {
   await page.waitForURL(/\/(test\/official\/2|pay)/);
   ok(true, 'кнопка ведёт на следующий тест 2');
 
-  console.log('Платный доступ: бесплатно только тест 1');
+  console.log('Первый день: бесплатные тесты, одна бесплатная пачка ошибок, дальше оплата');
   await page.goto(BASE + '/test/official/2');
-  ok(page.url().includes('/pay'), 'тест 2 без подписки перекидывает на оплату');
+  ok(page.url().endsWith('/test/official/2'), 'первый день: тест 2 открывается бесплатно (лимит 3 теста)');
+  await page.goto(BASE + '/pay');
   ok(await page.getByTestId('pay-btn').isDisabled(), 'кнопка оплаты неактивна без согласия');
   await shot(page, '10-pay');
   await page.goto(BASE + '/errors');
-  ok(await page.getByTestId('errors-locked').isVisible(), '«Ошибки» закрыты без подписки, но показывают накопленные ошибки');
+  await page.getByTestId('q-text').waitFor();
+  const freeN = Number((await page.getByTestId('counter').textContent()).split('/')[1]);
+  ok(freeN >= 1 && freeN <= 5, 'бесплатная пачка ошибок открывается (до 5 вопросов), а не экран блокировки');
+  for (let i = 0; i < freeN; i++) {
+    const text = (await page.getByTestId('q-text').textContent()).trim();
+    const r = correctByEs.get(text);
+    // отвечаем неверно, чтобы ошибки остались в разделе для проверки платного разбора ниже
+    await page.getByTestId(`opt-${['a', 'b', 'c'].find((x) => x !== r)}`).click();
+    await page.getByTestId('next').click();
+  }
+  await page.getByTestId('free-errors-paywall').waitFor();
+  ok((await page.getByTestId('free-errors-paywall').textContent()).includes('полностью откроется после покупки подписки'), 'после бесплатной пачки: «Ошибки» полностью откроются после покупки подписки');
+  await shot(page, '10b-free-errors-paywall');
+  await page.getByTestId('free-errors-pay').click();
+  await page.waitForURL('**/pay');
+  ok(true, 'кнопка ведёт на оплату');
+  await page.goto(BASE + '/errors');
+  ok(await page.getByTestId('errors-locked').isVisible(), 'повторно «Ошибки» закрыты без подписки (бесплатная пачка уже использована)');
 
   console.log('Админка: выдача доступа');
   await page.goto(BASE + '/admin/users');

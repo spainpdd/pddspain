@@ -20,6 +20,8 @@ interface Props {
   after?: AfterTest;
   /** Админ: свободно листать вопросы (назад/вперёд/к номеру), без обязательных ответов */
   adminNav?: boolean;
+  /** Режим «ошибки» без подписки: единственная бесплатная пачка; после неё показываем переход на оплату */
+  freeErrors?: boolean;
 }
 
 export type AfterTest =
@@ -36,7 +38,7 @@ async function post(url: string, body: unknown) {
   return data;
 }
 
-export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null, adminNav = false }: Props) {
+export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null, adminNav = false, freeErrors = false }: Props) {
   const router = useRouter();
   const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
   const [phase, setPhase] = useState<Phase>('play');
@@ -50,7 +52,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
 
   const key = mode === 'test' ? `dgt:run:test:${category}:${testNumber}` : undefined;
   const shownNumber = displayNumber ?? testNumber;
-  const label = mode === 'test' ? `Тест ${shownNumber}` : 'Ошибки';
+  const label = mode === 'test' ? `Тест ${shownNumber}` : freeErrors ? 'Ошибки · бесплатный разбор' : 'Ошибки';
   const [askExit, setAskExit] = useState(false);
 
   const changeLang = useCallback((l: LangState) => {
@@ -194,6 +196,27 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
         <Runner key={`review-${reviewQs.length}`} questions={reviewQs} lang={lang} onLang={changeLang} onFinish={finishReview} onExit={() => setPhase('result')} label="Разбор ошибок" finishLabel="Готово" />
         {phase === 'reviewSaving' && <Overlay>Сохраняем…</Overlay>}
       </>
+    );
+  }
+
+  if (phase === 'errorsResult' && errorsSummary && freeErrors) {
+    const s = errorsSummary;
+    return (
+      <Screen>
+        <div className="text-5xl">{s.wrong === 0 ? '🎉' : '💪'}</div>
+        <h1 className="mt-4 text-2xl font-bold">{s.wrong === 0 ? 'Все верно!' : 'Пачка разобрана'}</h1>
+        <p className="mt-2 max-w-xs text-slate-400" data-testid="errors-summary">
+          Верно {s.correct} из {s.correct + s.wrong}.
+          {s.remaining > 0 && ` В разделе ошибок остаётся ещё ${s.remaining} ${plural(s.remaining, 'повторение', 'повторения', 'повторений')}.`}
+        </p>
+        <p className="mt-4 max-w-xs text-slate-700" data-testid="free-errors-paywall">
+          Это был бесплатный разбор. Раздел «Ошибки» полностью откроется после покупки подписки.
+        </p>
+        <div className="mt-8 w-full max-w-xs space-y-3">
+          <button className="btn btn-primary w-full" data-testid="free-errors-pay" onClick={() => router.push('/pay')}>Открыть доступ</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/dashboard')}>На главную</button>
+        </div>
+      </Screen>
     );
   }
 

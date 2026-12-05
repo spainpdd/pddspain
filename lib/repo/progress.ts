@@ -1,35 +1,65 @@
 import { getDb } from '../db';
 import { env } from '../env';
-import { ERRORS_BATCH, evaluateTest, FREE_TEST_POOL, isPassed, madridDateKey, pickErrorBatch, isChoice, type FreeAccess } from '../engine';
+import { DAILY_FREE_TESTS, ERRORS_BATCH, evaluateTest, FIRST_DAY_FREE_TESTS, FREE_TEST_POOL, isPassed, madridDateKey, pickErrorBatch, isChoice, type FreeAccess } from '../engine';
 import { getQuestionsByIds, getTestQuestions, listTests } from './content';
 import type { AnswerMap, Choice, PlayerQuestion, SubmitResult, TestCategory, TestListItem } from '../types';
 import type { Queryable } from '../db';
 
-/** Бесплатный тест, уже выбранный пользователем сегодня (по Мадриду), если есть */
-export async function getTodayFreeTest(userId: string): Promise<number | null> {
-  const db = await getDb();
-  const rows = await db.query<{ test_number: number }>(
-    `select test_number from daily_free_test where user_id = $1 and free_date = $2`,
-    [userId, madridDateKey()],
-  );
-  return rows[0]?.test_number ?? null;
+export interface FreeDayState {
+  /** Новые бесплатные тесты, уже начатые сегодня (по Мадриду) */
+  tests: number[];
+  /** Сколько новых бесплатных тестов можно начать сегодня: 3 в первый день, затем 1 */
+  limit: number;
+  /** Сегодня — первый день, когда пользователь начинает бесплатные тесты (до сегодняшнего дня их не было) */
+  firstDay: boolean;
 }
 
-/** Закрепляет выбор «сегодняшнего» бесплатного теста (идемпотентно) */
-async function claimTodayFreeTest(userId: string, n: number): Promise<void> {
+/** Состояние бесплатного доступа на сегодня: начатые тесты и дневной лимит */
+export async function getFreeDayState(userId: string): Promise<FreeDayState> {
+  const db = await getDb();
+  const today = madridDateKey();
+  const rows = await db.query<{ test_number: number }>(
+    `select test_number from daily_free_test where user_id = $1 and free_date = $2 order by created_at, test_number`,
+    [userId, today],
+  );
+  const earlier = await db.query(
+    `select 1 from daily_free_test where user_id = $1 and free_date < $2 limit 1`,
+    [userId, today],
+  );
+  const firstDay = earlier.length === 0;
+  return { tests: rows.map((r) => r.test_number), limit: firstDay ? FIRST_DAY_FREE_TESTS : DAILY_FREE_TESTS, firstDay };
+}
+
+/** Закрепляет бесплатный тест дня (идемпотентно; сверх дневного лимита запись не добавляется) */
+async function claimTodayFreeTest(userId: string, n: number, limit: number): Promise<void> {
   const db = await getDb();
   await db.query(
-    `insert into daily_free_test (user_id, free_date, test_number) values ($1, $2, $3)
-     on conflict (user_id, free_date) do nothing`,
-    [userId, madridDateKey(), n],
+    `insert into daily_free_test (user_id, free_date, test_number)
+     select $1::uuid, $2::date, $3::int
+      where (select count(*) from daily_free_test where user_id = $1::uuid and free_date = $2::date) < $4::int
+     on conflict do nothing`,
+    [userId, madridDateKey(), n, limit],
   );
 }
 
-/** Вызывать сразу после успешной проверки canOpenTest — фиксирует бесплатный выбор дня, если он ещё не сделан */
+/** Вызывать сразу после успешной проверки canOpenTest — фиксирует начатый сегодня бесплатный тест, если он ещё не отмечен */
 export async function registerFreeAccess(userId: string, t: Pick<TestListItem, 'display' | 'status'>, acc: FreeAccess): Promise<void> {
-  if (!acc.paid && t.display <= FREE_TEST_POOL && acc.todayFreeTest === null && t.status !== 'passed') {
-    await claimTodayFreeTest(userId, t.display);
+  if (!acc.paid && t.display <= FREE_TEST_POOL && t.status !== 'passed' && !acc.todayFreeTests.includes(t.display)) {
+    await claimTodayFreeTest(userId, t.display, acc.freeDailyLimit);
   }
+}
+
+/**
+ * Единственный бесплатный разбор ошибок без подписки (одна пачка из 5).
+ * Возвращает true, если право использовано сейчас; false — оно уже было использовано раньше.
+ */
+export async function claimFreeErrorsBatch(userId: string): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db.query(
+    `update profiles set free_errors_used_at = now() where id = $1 and free_errors_used_at is null returning id`,
+    [userId],
+  );
+  return rows.length > 0;
 }
 
 export class RuleError extends Error {
@@ -159,7 +189,8 @@ export async function getErrorBatch(userId: string, size = ERRORS_BATCH): Promis
   return getQuestionsByIds(picked.map((r: any) => r.question_id));
 }
 
-export async function submitErrors(userId: string, rawAnswers: unknown) {
+/** `max` — сколько вопросов принять за один раз (для бесплатной пачки: не больше ERRORS_BATCH) */
+export async function submitErrors(userId: string, rawAnswers: unknown, opts: { max?: number } = {}) {
   const answers = cleanAnswers(rawAnswers);
   const db = await getDb();
   return db.tx(async (q) => {
@@ -168,7 +199,7 @@ export async function submitErrors(userId: string, rawAnswers: unknown) {
       [userId],
     );
     const openSet = new Set(open.map((r) => r.question_id));
-    const ids = Object.keys(answers).filter((id) => openSet.has(id));
+    const ids = Object.keys(answers).filter((id) => openSet.has(id)).slice(0, opts.max ?? Infinity);
     if (!ids.length) return { correct: 0, wrong: 0, ...(await pendingTotals(q, userId)) };
 
     const qs = await getQuestionsByIds(ids, q);

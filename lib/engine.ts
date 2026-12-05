@@ -26,7 +26,11 @@ export const PRICE_CENTS = 4900;
 export const GUARANTEE_EXTENSION_DAYS = 30;
 
 /** Сколько первых тестов входят в пул «можно решить один бесплатно сегодня» */
-export const FREE_TEST_POOL = 20;
+export const FREE_TEST_POOL = 10;
+/** Сколько новых бесплатных тестов можно начать в первый день пользования */
+export const FIRST_DAY_FREE_TESTS = 3;
+/** Сколько новых бесплатных тестов можно начать в каждый следующий день */
+export const DAILY_FREE_TESTS = 1;
 
 export type TestOutcome = 'perfect' | 'pass_review' | 'fail';
 
@@ -167,22 +171,29 @@ export function hasPaidAccess(accessUntil: string | Date | null | undefined, now
 
 export interface FreeAccess {
   paid: boolean;
-  /** Сквозной номер нового (ещё не сданного) теста, который пользователь уже начал сегодня (null — ещё нет) */
-  todayFreeTest: number | null;
+  /** Сквозные номера новых (ещё не сданных) тестов, которые пользователь уже начал сегодня */
+  todayFreeTests: number[];
+  /** Сколько новых бесплатных тестов можно начать сегодня: 3 в первый день, затем 1 */
+  freeDailyLimit: number;
+}
+
+/** Сколько новых бесплатных тестов ещё можно начать сегодня */
+export function freeTestsLeft(acc: FreeAccess): number {
+  return Math.max(0, acc.freeDailyLimit - acc.todayFreeTests.length);
 }
 
 /**
  * Можно ли открыть тест курса (порядок «по очереди» задаёт computeCourseStatuses).
  *  • платный доступ — открыто всё, что открыто по очереди.
  *  • иначе          — бесплатно только тесты 1…FREE_TEST_POOL: уже сданные — всегда
- *                      (повторение), а новый — один в день (тот, что начат сегодня,
- *                      либо ещё не начатый).
+ *                      (повторение), а новые — до freeDailyLimit в день (3 в первый день,
+ *                      потом 1): те, что начаты сегодня, либо ещё не начатые, пока лимит не выбран.
  */
 export function canOpenTest(t: { display: number; status: TestStatus }, acc: FreeAccess): boolean {
   if (acc.paid) return true;
   if (t.display > FREE_TEST_POOL) return false;
   if (t.status === 'passed') return true;
-  return acc.todayFreeTest === null || acc.todayFreeTest === t.display;
+  return acc.todayFreeTests.includes(t.display) || acc.todayFreeTests.length < acc.freeDailyLimit;
 }
 
 /** «Готовность к экзамену»: доля сданных тестов от их общего числа, 0…100 */

@@ -3,7 +3,7 @@ import { env } from '../env';
 import type { Profile, StudyLang, TransLang } from '../types';
 
 export const PROFILE_COLS = `id, telegram_id, telegram_username, display_name, photo_url, study_lang, trans_lang,
-  auto_translate, notify, is_admin, access_until, guarantee_eligible, exam_passed_at, created_at, blocked_at`;
+  auto_translate, notify, is_admin, access_until, guarantee_eligible, free_errors_used_at, exam_passed_at, created_at, blocked_at`;
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : ((v as string | null) ?? null));
 
@@ -12,6 +12,7 @@ export function mapProfile(r: any): Profile {
     ...r,
     access_until: iso(r.access_until),
     exam_passed_at: iso(r.exam_passed_at),
+    free_errors_used_at: iso(r.free_errors_used_at),
     created_at: iso(r.created_at) as string,
     blocked_at: iso(r.blocked_at),
   };

@@ -11,7 +11,7 @@ export async function GET() {
   return json({
     profile: a.user,
     stats,
-    access: { paid: acc.paid, daysLeft: acc.daysLeft, until: a.user.access_until, todayFreeTest: acc.todayFreeTest },
+    access: { paid: acc.paid, daysLeft: acc.daysLeft, until: a.user.access_until, todayFreeTests: acc.todayFreeTests, freeLeft: acc.freeLeft },
   });
 }
 

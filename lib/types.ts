@@ -52,6 +52,8 @@ export interface Profile {
   is_admin: boolean;
   access_until: string | null;
   guarantee_eligible: boolean;
+  /** Когда использован единственный бесплатный разбор ошибок (пачка из 5) без подписки; null — ещё нет */
+  free_errors_used_at: string | null;
   exam_passed_at: string | null;
   created_at: string;
   /** Заблокирован администратором (вход и доступ закрыты) */
