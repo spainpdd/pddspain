@@ -7,6 +7,7 @@ import { getDb } from '@/lib/db';
 import { ClaimForm, SettingsForm } from '@/components/ProfileForms';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import { formatDate, formatPrice, plural } from '@/lib/utils';
+import { isLifetimeAccess } from '@/lib/plans';
 import { GUARANTEE_EXTENSION_DAYS } from '@/lib/engine';
 
 export const metadata = { title: 'Профиль' };
@@ -52,7 +53,9 @@ export default async function ProfilePage() {
         <div className="card space-y-3 p-4 text-sm">
           {acc.isAdmin && <p className="text-slate-700">Администратор: все тесты открыты без ограничений.</p>}
           {acc.subscribed ? (
-            <p>Доступ до <b>{formatDate(user.access_until)}</b> · осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')}</p>
+            isLifetimeAccess(user.access_until)
+              ? <p>Доступ открыт <b>навсегда</b></p>
+              : <p>Доступ до <b>{formatDate(user.access_until)}</b> · осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')}</p>
           ) : acc.isAdmin ? null : (
             <p className="text-slate-700">
               {user.access_until ? `Доступ закончился ${formatDate(user.access_until)}.` : 'Подписки нет.'}

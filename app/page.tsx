@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Languages, ListChecks, RotateCcw, ShieldCheck } from 'lucide-react';
 import { getSessionUser } from '@/lib/auth';
 import { getPlanPrices } from '@/lib/repo/config';
-import { PLANS, perDayAmount } from '@/lib/plans';
+import { PUBLIC_PLANS, perDayAmount } from '@/lib/plans';
 import { formatPrice } from '@/lib/utils';
 import { getSiteLang } from '@/lib/site-lang';
 import { LANDING } from '@/lib/site-i18n';
@@ -61,7 +61,7 @@ export default async function Landing() {
           <div className="text-sm font-medium text-brand-600">{t.priceBadge}</div>
           <div className="mt-1 text-sm text-slate-500">{t.priceDays}</div>
           <div className="mt-5 space-y-2.5" data-testid="landing-plans">
-            {PLANS.map((p, i) => (
+            {PUBLIC_PLANS.map((p, i) => (
               <div key={p.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-3.5 text-left">
                 <div>
                   <div className="font-semibold">{t.planTitles[i]}</div>

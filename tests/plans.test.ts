@@ -7,7 +7,7 @@ import { makeDb, makeUser } from './helpers';
 import { getProfile } from '../lib/repo/users';
 import { getPlanPrices, setPlanPrice } from '../lib/repo/config';
 import { createOrder, getOrder } from '../lib/repo/prodamus';
-import { PLANS, getPlan, isPlanId, perDayAmount } from '../lib/plans';
+import { PLANS, PUBLIC_PLANS, getPlan, isPlanId, isLifetimeAccess, perDayAmount } from '../lib/plans';
 import { signPayload, nestPairs } from '../lib/prodamus';
 
 let db: Db;
@@ -27,8 +27,10 @@ function webhook(orderNum: string, sum: string) {
 }
 
 describe('тарифы', () => {
-  it('три тарифа: 7, 60 и 100 дней, гарантия только на 100', () => {
-    expect(PLANS.map((p) => [p.id, p.days, p.guarantee])).toEqual([['week', 7, false], ['m2', 60, false], ['d100', 100, true]]);
+  it('четыре тарифа: 7, 60, 100 дней и «навсегда»; гарантия только на 100', () => {
+    expect(PLANS.map((p) => [p.id, p.days, p.guarantee])).toEqual([['week', 7, false], ['m2', 60, false], ['d100', 100, true], ['life', 36500, false]]);
+    expect(PUBLIC_PLANS.map((p) => p.id)).toEqual(['week', 'm2', 'd100']);
+    expect(isPlanId('life')).toBe(true);
     expect(isPlanId('week')).toBe(true);
     expect(isPlanId('year')).toBe(false);
     expect(getPlan('m2')?.days).toBe(60);
@@ -48,6 +50,7 @@ describe('тарифы', () => {
     expect(p.week).toEqual({ eur_cents: 1000, rub: 1000, amd: 4900 });
     expect(p.m2).toEqual({ eur_cents: 3500, rub: 3500, amd: 17100 });
     expect(p.d100).toEqual({ eur_cents: 4900, rub: 4900, amd: 23900 });
+    expect(p.life).toEqual({ eur_cents: 50000, rub: 50000, amd: 244000 });
     await setPlanPrice('week', { rub: 1200 });
     await setPlanPrice('d100', { rub: 5000 });
     const q = await getPlanPrices();
@@ -96,6 +99,40 @@ describe('оплата по тарифам', () => {
     const p = await getProfile(u.id);
     expect(p!.guarantee_eligible).toBe(true);
     expect(Math.round((new Date(p!.access_until!).getTime() - Date.now()) / 86_400_000)).toBe(107);
+  });
+
+  it('«Безлимит навсегда»: 500 € = 50 000 ₽, доступ на 100 лет, без гарантии, считается бессрочным', async () => {
+    const { processProdamusWebhook, createProdamusPaymentUrl } = await import('../lib/prodamus-pay');
+    const keep = { f: process.env.PRODAMUS_FORM_URL, s: process.env.PRODAMUS_SECRET };
+    process.env.PRODAMUS_SECRET = SECRET;
+    delete process.env.PRODAMUS_FORM_URL;
+    try {
+      const u = await makeUser();
+      const url = new URL(await createProdamusPaymentUrl(u, { plan: 'life', shownCurrency: 'EUR', consentAt: new Date() }));
+      expect(url.searchParams.get('products[0][price]')).toBe('50000.00');
+      expect(url.searchParams.get('products[0][name]')).toContain('навсегда');
+      const orderId = url.searchParams.get('order_id')!;
+      expect(await getOrder(orderId)).toMatchObject({ plan: 'life', days: 36500, sum_kopecks: 5000000 });
+      const w = webhook(orderId, '50000.00');
+      expect((await processProdamusWebhook(w.data, w.sign, cfg, async () => {})).status).toBe(200);
+      // повторное уведомление ничего не продлевает
+      await processProdamusWebhook(w.data, w.sign, cfg, async () => {});
+      const p = await getProfile(u.id);
+      expect(isLifetimeAccess(p!.access_until)).toBe(true);
+      expect(p!.guarantee_eligible).toBe(false);
+      expect(await db.query('select days_granted from payments where user_id = $1', [u.id])).toEqual([{ days_granted: 36500 }]);
+    } finally {
+      if (keep.f === undefined) delete process.env.PRODAMUS_FORM_URL; else process.env.PRODAMUS_FORM_URL = keep.f;
+      if (keep.s === undefined) delete process.env.PRODAMUS_SECRET; else process.env.PRODAMUS_SECRET = keep.s;
+    }
+  });
+
+  it('isLifetimeAccess: обычные сроки — нет, 100 лет — да', () => {
+    const day = 86_400_000;
+    expect(isLifetimeAccess(null)).toBe(false);
+    expect(isLifetimeAccess(new Date(Date.now() + 100 * day))).toBe(false);
+    expect(isLifetimeAccess(new Date(Date.now() + 3650 * day))).toBe(false);
+    expect(isLifetimeAccess(new Date(Date.now() + 36500 * day))).toBe(true);
   });
 
   it('заказ без указания тарифа — как раньше: 100 дней с гарантией', async () => {

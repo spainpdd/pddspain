@@ -5,7 +5,7 @@ import { Badge, Bars, Empty, Pager, Stat, UserLink } from '@/components/admin/ui
 
 export const dynamic = 'force-dynamic';
 
-const LABELS: Record<string, string> = { all: 'Все', live: 'Боевые оплаченные', test: 'Тестовые', pending: 'Ждут оплаты' };
+const LABELS: Record<string, string> = { all: 'Все', live: 'Боевые оплаченные', test: 'Тестовые', pending: 'Ждут оплаты', help: 'Просят помощь' };
 
 export default async function AdminPayments({ searchParams }: { searchParams: { filter?: string; page?: string; user?: string } }) {
   const filter = (PAYMENT_FILTERS as readonly string[]).includes(searchParams.filter ?? '') ? searchParams.filter! : 'all';
@@ -59,7 +59,10 @@ export default async function AdminPayments({ searchParams }: { searchParams: { 
                 <td className="p-3"><UserLink id={p.user_id} name={p.user_name} username={p.telegram_username} /></td>
                 <td className="p-3 font-medium">{formatMoneyCode(p.amount, p.currency)}{p.fee ? <span className="block text-xs font-normal text-slate-400">комиссия {formatMoneyCode(p.fee, p.currency)}</span> : null}</td>
                 <td className="p-3 text-slate-500">{p.shown_currency && p.shown_amount != null && p.shown_currency !== p.currency ? formatMoneyCode(p.shown_amount, p.shown_currency) : '—'}</td>
-                <td className="p-3">{p.status === 'paid' ? <Badge tone="green">оплачен</Badge> : <Badge>ждёт оплаты</Badge>}</td>
+                <td className="p-3">{p.status === 'paid' ? <Badge tone="green">оплачен</Badge> : <Badge>ждёт оплаты</Badge>}
+                  {p.status !== 'paid' && p.reminder_result === 'sent' && <div className="mt-1 text-[11px] text-slate-400" title={formatDateTime(p.reminder_sent_at)}>напоминание отправлено</div>}
+                  {p.status !== 'paid' && p.reminder_result === 'blocked' && <div className="mt-1 text-[11px] text-slate-400">напоминание не доставлено (бот заблокирован или чата нет)</div>}
+                  {p.help_requested_at && <div className="mt-1"><Badge tone="amber">просит помощь</Badge></div>}</td>
                 <td className="p-3">{p.days_granted ?? '—'}</td>
                 <td className="p-3 text-xs text-slate-500">{formatDateTime(p.created_at)}</td>
                 <td className="p-3 text-xs text-slate-500">{formatDateTime(p.paid_at)}</td>

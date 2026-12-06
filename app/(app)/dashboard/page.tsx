@@ -4,7 +4,7 @@ import { accessInfo, requireUser } from '@/lib/auth';
 import { getStats } from '@/lib/repo/users';
 import { getCourse } from '@/lib/repo/content';
 import { getPlanPrices } from '@/lib/repo/config';
-import { PLANS, perDayAmount } from '@/lib/plans';
+import { PLANS, isLifetimeAccess, perDayAmount } from '@/lib/plans';
 import { getDisplayCurrency } from '@/lib/site-currency';
 import { TEST_COUNT, FIRST_DAY_FREE_TESTS, FREE_TEST_POOL, currentTest, canOpenTest, canOpenCheckpoint, readinessPercent } from '@/lib/engine';
 import InstallHint from '@/components/InstallHint';
@@ -104,10 +104,16 @@ export default async function DashboardPage() {
           <p className="text-slate-700">Администратор: все тесты открыты без ограничений.</p>
         ) : acc.paid ? (
           <p className="text-slate-700">
-            Доступ открыт до <b>{formatDate(user.access_until)}</b>{' '}
-            <span className="text-slate-500">
-              (осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')})
-            </span>
+            {isLifetimeAccess(user.access_until) ? (
+              <>Доступ открыт <b>навсегда</b></>
+            ) : (
+              <>
+                Доступ открыт до <b>{formatDate(user.access_until)}</b>{' '}
+                <span className="text-slate-500">
+                  (осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')})
+                </span>
+              </>
+            )}
           </p>
         ) : (
           <div className="flex items-center justify-between gap-3">

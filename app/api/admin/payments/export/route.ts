@@ -14,6 +14,7 @@ export const GET = (req: Request) =>
         { key: 'fee', title: 'Комиссия' }, { key: 'payment_method', title: 'Способ' }, { key: 'days_granted', title: 'Дней' },
         { key: 'user_name', title: 'Пользователь' }, { key: 'telegram_username', title: 'Username' }, { key: 'user_id', title: 'ID пользователя' },
         { key: 'created_at', title: 'Создан' }, { key: 'paid_at', title: 'Оплачен' },
+        { key: 'reminder_sent_at', title: 'Напоминание' }, { key: 'help_requested_at', title: 'Просил помощь' },
       ],
       rows as any,
     );

@@ -10,6 +10,7 @@ export interface PlanView {
   price: string;
   perDay: string;
   guarantee: boolean;
+  lifetime?: boolean;
   note: string | null;
 }
 
@@ -64,7 +65,7 @@ export default function PayForm({ plans, defaultPlan, configured, testMode }: { 
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-slate-900">{p.title}</span>
-                <span className="block text-xs text-slate-500" data-testid={`perday-${p.id}`}>≈ {p.perDay} в день{p.guarantee ? ' · с гарантией' : ''}</span>
+                <span className="block text-xs text-slate-500" data-testid={`perday-${p.id}`}>{p.lifetime ? 'Один платёж, без срока' : `≈ ${p.perDay} в день${p.guarantee ? ' · с гарантией' : ''}`}</span>
               </span>
               <span className="text-lg font-bold text-slate-900">{p.price}</span>
             </button>

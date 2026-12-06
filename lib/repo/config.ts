@@ -51,14 +51,14 @@ export async function setPricing(p: Partial<Pricing>): Promise<Pricing> {
 /** Цены всех тарифов. 100 дней — основная запись 'pricing', короткие — 'pricing_plans' */
 export async function getPlanPrices(): Promise<Record<PlanId, Pricing>> {
   const db = await getDb();
-  const rows = await db.query<{ value: Partial<Record<'week' | 'm2', Partial<Pricing>>> }>(`select value from app_config where key = 'pricing_plans'`);
+  const rows = await db.query<{ value: Partial<Record<'week' | 'm2' | 'life', Partial<Pricing>>> }>(`select value from app_config where key = 'pricing_plans'`);
   const v = rows[0]?.value ?? {};
-  const one = (id: 'week' | 'm2'): Pricing => ({
+  const one = (id: 'week' | 'm2' | 'life'): Pricing => ({
     eur_cents: clampInt(v[id]?.eur_cents, DEFAULT_SHORT_PRICES[id].eur_cents),
     rub: clampInt(v[id]?.rub, DEFAULT_SHORT_PRICES[id].rub),
     amd: clampInt(v[id]?.amd, DEFAULT_SHORT_PRICES[id].amd),
   });
-  return { week: one('week'), m2: one('m2'), d100: await getPricing() };
+  return { week: one('week'), m2: one('m2'), life: one('life'), d100: await getPricing() };
 }
 
 export async function getPlanPrice(plan: PlanId): Promise<Pricing> {

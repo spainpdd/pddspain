@@ -34,16 +34,18 @@ export function formatDateOnly(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Madrid' });
 }
 
-export type AccessState = 'active' | 'expiring' | 'expired' | 'never';
+export type AccessState = 'lifetime' | 'active' | 'expiring' | 'expired' | 'never';
 
 export function accessState(until: string | null | undefined, now = Date.now()): AccessState {
   if (!until) return 'never';
   const t = new Date(until).getTime();
   if (t <= now) return 'expired';
+  if (t - now > 50 * 365 * 86_400_000) return 'lifetime';
   return t - now <= 7 * 86_400_000 ? 'expiring' : 'active';
 }
 
 export const ACCESS_LABEL: Record<AccessState, string> = {
+  lifetime: 'Навсегда',
   active: 'Активен',
   expiring: 'Скоро закончится',
   expired: 'Закончился',

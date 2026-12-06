@@ -33,6 +33,7 @@ export function Bars({ data, label, format }: { data: { label: string; value: nu
 }
 
 const ACCESS_TONE: Record<AccessState, string> = {
+  lifetime: 'bg-brand-600/15 text-brand-700',
   active: 'bg-green-100 text-green-800',
   expiring: 'bg-amber-100 text-amber-800',
   expired: 'bg-slate-200 text-slate-600',

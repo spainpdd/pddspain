@@ -5,7 +5,7 @@ import { env } from '@/lib/env';
 import { chargeNote } from '@/lib/currency';
 import { getDisplayCurrency } from '@/lib/site-currency';
 import { getPlanPrices } from '@/lib/repo/config';
-import { DEFAULT_PLAN, PLANS, perDayAmount } from '@/lib/plans';
+import { DEFAULT_PLAN, PLANS, isLifetimeAccess, perDayAmount } from '@/lib/plans';
 import PayForm, { type PlanView } from '@/components/PayForm';
 import { formatDate, formatPrice } from '@/lib/utils';
 
@@ -22,6 +22,7 @@ export default async function PayPage() {
     price: formatPrice(prices[p.id], cur),
     perDay: perDayAmount(prices[p.id], p.days, cur),
     guarantee: p.guarantee,
+    lifetime: p.lifetime,
     note: chargeNote(prices[p.id], cur),
   }));
   return (
@@ -41,7 +42,9 @@ export default async function PayPage() {
             <li key={t} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 text-green-600" />{t}</li>
           ))}
         </ul>
-        {acc.subscribed && <p className="mt-5 text-xs text-slate-500">Сейчас доступ до {formatDate(user.access_until)}; купленные дни добавятся к этому сроку.</p>}
+        {acc.subscribed && (isLifetimeAccess(user.access_until)
+          ? <p className="mt-5 text-xs text-slate-500">У вас уже открыт безлимитный доступ — докупать ничего не нужно.</p>
+          : <p className="mt-5 text-xs text-slate-500">Сейчас доступ до {formatDate(user.access_until)}; купленные дни добавятся к этому сроку.</p>)}
       </div>
     </div>
   );

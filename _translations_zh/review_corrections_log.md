@@ -1,0 +1,161 @@
+# Что исправила независимая проверка (159 правок)
+
+- **minor** dgt-simulador|144309f7290a [text]: «必须接受……的频率为» — неграмматичная связка; модальность debe перешла в определение
+- **major** dgt-simulador|4671646b9687 [text]: amarillo auto по принятому термину = 琥珀黄色, а не «黄色（琥珀色）»
+- **major** dgt-simulador|67e0e9747b10 [text]: добавленная пометка «在车道内» сужает понятие desplazamiento lateral (включает и смену полосы); в оригинале её нет
+- **major** lordokami|17 [text]: В основу добавлена расшифровка «因交通原因的停止» и «按交通法规的定义» — это прямо раскрывает правильный ответ a; убрано
+- **minor** lordokami|107 [text]: Основа «禁止在驾驶时……» + варианты a/b давала «在驾驶时连续驾驶…» — тавтология/неграмматично
+- **minor** lordokami|107 [c]: Согласование с перестроенной основой (conducir перенесено в вариант)
+- **minor** lordokami|113 [c]: «改变方向或行驶方向» неясно; cambiar de dirección o de sentido = 转向或掉头
+- **minor** lordokami|113 [explanation]: То же, что в варианте c
+- **major** lordokami|119 [a]: vía de atención preferente — принятый термин 重点关注道路, а не «优先关注»
+- **minor** lordokami|136 [explanation]: «不不当地» — неуклюжее двойное 不
+- **minor** lordokami|90 [c]: связка с основой «情形是……只要他们成群骑行» неграмматична
+- **minor** lordokami|150 [c]: «只要…» плохо отвечает на перестроенную основу «在下列哪种情况下»
+- **minor** lordokami|151 [explanation]: prioridad de paso — единообразно 优先通行权 (как в варианте a), а не 通行优先权 (= preferencia)
+- **minor** lordokami|169 [text]: amarillo auto — принятый термин 琥珀黄色
+- **minor** lordokami|169 [explanation]: единообразие термина 琥珀黄色 (ámbar/amarillo auto)
+- **minor** lordokami|191 [explanation]: потеряна модальность «puede» (可能)
+- **major** lordokami|228 [b]: vía de atención preferente: принятый термин 重点关注道路, а не 优先养护道路 (искажает смысл)
+- **major** lordokami|235 [text]: inmovilizar: принятый термин 扣留（禁止移动），не （固定）
+- **major** lordokami|235 [explanation]: inmovilizar: принятый термин 扣留（禁止移动）
+- **major** lordokami|270 [a]: ciclos: принятый термин 自行车类车辆
+- **major** lordokami|270 [c]: ciclos: принятый термин 自行车类车辆
+- **major** lordokami|270 [explanation]: ciclos: принятый термин 自行车类车辆
+- **major** lordokami|274 [c]: связка основа «必须从……» + «一律从右侧» даёт двойное 从, неграмматично
+- **minor** lordokami|271 [a]: основа «是指……» + «仅指货车» — двойное 指
+- **major** lordokami|290 [a]: apartadero: принятый термин 避让处（错车道）
+- **major** lordokami|290 [explanation]: apartadero: принятый термин 避让处（错车道）
+- **major** lordokami|311 [b]: apartadero: принятый термин 避让处（错车道）, а не 避车道
+- **major** lordokami|311 [explanation]: термин apartadero приведён к глоссарию
+- **minor** lordokami|317 [b]: неуклюжая связка «地点，必须……的危险»
+- **minor** lordokami|327 [text]: «是因为……仅仅因为» неграмматично с вариантом c; «是因为» перенесено в варианты
+- **minor** lordokami|327 [a]: согласование с перестроенной основой
+- **minor** lordokami|327 [b]: согласование с перестроенной основой
+- **minor** lordokami|327 [c]: согласование с перестроенной основой
+- **major** lordokami|349 [b]: «únicamente si la ha señalizado» = запрет только если он подал сигнал; «除非» перевернуло условие
+- **minor** lordokami|385 [text]: «其计算范围是……这段时间内» неграмматично с вариантом c
+- **major** lordokami|435 [a]: luces de estacionamiento по принятому решению = 驻车灯, а не 停车灯
+- **minor** lordokami|456 [text]: colocarse = занять положение, а не «остановиться»
+- **major** lordokami|464 [text]: deslizante по глоссарию = 易滑 (отличать от mojada 湿滑)
+- **major** lordokami|464 [explanation]: deslizante = 易滑, не 湿滑
+- **major** lordokami|505 [c]: ocupantes включает водителя; 乘客 означало бы водитель + 2 пассажира
+- **minor** lordokami|510 [a]: el sueño puede aparecer = может появиться сонливость, а не «внезапно уснуть»
+- **minor** lordokami|510 [explanation]: согласование с вариантом a
+- **minor** lordokami|538 [text]: основа «在以下位置行驶的车辆……» плохо стыкуется с вариантами; перестроена под продолжение
+- **major** lordokami|538 [c]: «标志上方所对应的车道» читается как полоса над знаком; в оригинале — полоса, над которой стоит знак
+- **minor** lordokami|538 [a]: под новую основу (без точки внутри предложения)
+- **minor** lordokami|538 [b]: под новую основу
+- **major** lordokami|540 [a]: «salvo si (éste) pudiera llegar antes a un apartadero» относится к самому поднимающемуся ТС, а не к встречному
+- **major** lordokami|540 [c]: исключение относится к ТС того же направления, а не к встречному
+- **major** lordokami|540 [explanation]: было «除非下坡车辆…» — искажено правило (исключение касается поднимающегося ТС)
+- **minor** lordokami|546 [b]: повтор «有关» из основы ломает связку основа+вариант
+- **minor** lordokami|546 [c]: повтор «有关» из основы
+- **minor** lordokami|570 [text]: «visera»=护目镜片 и «gafas de seguridad»=护目镜 почти совпадают по названию, вопрос становится двусмысленным
+- **minor** lordokami|570 [explanation]: согласование с исправленным термином gafas de seguridad
+- **major** lordokami|587 [b]: принятые термины: peaje dinámico = 动态收费, telepeaje = 电子不停车收费; «peaje dinámico» был потерян/слит с telepeaje
+- **major** lordokami|587 [c]: принятые термины peaje dinámico/telepeaje
+- **major** lordokami|587 [explanation]: принятые термины peaje dinámico/telepeaje
+- **minor** lordokami|599 [a]: «甚至可以停车» ослабляет «llegando incluso a detener» до разрешения
+- **major** lordokami|623 [b]: deslizante по глоссарию 易滑, а не 湿滑 (зарезервировано за mojada)
+- **major** lordokami|623 [c]: deslizante = 易滑, не 湿滑
+- **major** lordokami|623 [explanation]: deslizante = 易滑, не 湿滑
+- **minor** lordokami|635 [b]: связка «必须确认……仅确认…» дублирует глагол
+- **minor** lordokami|635 [c]: связка «必须确认……只确认…» дублирует глагол
+- **minor** lordokami|653 [text]: основа «表示的距离是……» + вариант «到…的距离» дублирует «距离»
+- **major** lordokami|675 [a]: vía de atención preferente по принятому термину 重点关注道路
+- **major** lordokami|710 [a]: «a partir de» передано как 超过 (más de); нужно 从……起
+- **major** lordokami|710 [b]: «a partir de esa velocidad» передано как 超过50; нужно 达到/从……起
+- **major** lordokami|710 [explanation]: «a partir de» передано как 超过
+- **major** lordokami|717 [a]: deslizante переведено как 湿滑 (=mojada); по решению calzada deslizante = 易滑
+- **major** lordokami|717 [explanation]: то же: 湿滑 → 易滑
+- **minor** lordokami|745 [text]: основа неуклюжая/негладкая
+- **minor** lordokami|759 [explanation]: двойное «只有…才应仅…», избыточно
+- **minor** lordokami|766 [text]: неуклюжая формулировка «开设为与通常方向相反行驶的车道»
+- **minor** lordokami|766 [explanation]: то же
+- **major** lordokami|786 [text]: «nuestro país» → 我国 читается китайцем как Китай; в пояснении уже 西班牙
+- **major** lordokami|792 [text]: guías sonoras должно быть 声响振动带 (принятый термин); 减速带 = лежачий полицейский, неверно
+- **major** lordokami|792 [explanation]: то же
+- **major** lordokami|809 [b]: telepeaje = 电子不停车收费 (принятый термин)
+- **major** lordokami|809 [explanation]: то же
+- **minor** lordokami|810 [explanation]: двойное «只有…才应仅…», избыточно
+- **major** lordokami|816 [c]: «vías reservadas para automóviles» переведено как 汽车专用道路 — почти совпадает с термином autovía (汽车专用路) в варианте a; варианты неразличимы
+- **minor** lordokami|902 [text]: потеряно «una de» (одно из), согласовано с пояснением
+- **major** lordokami|933 [text]: «colocarse» передано как 停在 (остановиться) — искажение: речь о занятии полосы, не об остановке
+- **minor** lordokami|941 [b]: связка «必须……仅需示意…即可» неграмматична
+- **minor** lordokami|926 [text]: единый принятый термин inmovilizar = 扣留（禁止移动）
+- **minor** lordokami|926 [explanation]: единый принятый термин inmovilizar = 扣留（禁止移动）
+- **minor** lordokami|862 [c]: contenedores de pequeño tamaño — «集装箱» означает морской контейнер; точнее 小型容器
+- **major** lordokami|1011 [text]: основа «可以伸出……» + вариант a «前后各伸出…» давала «伸出前后各伸出» — неграмматично; основа перестроена
+- **major** lordokami|1011 [a]: согласование с перестроенной основой (смысл не изменён)
+- **minor** lordokami|966 [text]: «禁止……仅临时停车» двусмысленно (можно прочитать как «запрещено только коротко остановиться»); основа перестроена, чтобы «únicamente» относилось к объёму запрета
+- **minor** lordokami|966 [a]: согласование с перестроенной основой: запрещена только остановка
+- **minor** lordokami|966 [b]: согласование с перестроенной основой: запрещена только стоянка
+- **minor** lordokami|977 [a]: «无论……» без «都/如何» неграмматично в связке с основой
+- **major** lordokami|1031 [a]: una parte importante = значительная часть, а не 大部分 (большинство)
+- **major** lordokami|1031 [explanation]: то же: 大部分 → 相当一部分
+- **minor** lordokami|1024 [text]: rebasar по глоссарию 超越
+- **minor** lordokami|1024 [explanation]: rebasar по глоссарию 超越
+- **minor** lordokami|1035 [c]: связка с основой давала «必须确认仅确认…» — повтор 确认
+- **major** lordokami|1037 [a]: ciclos — принятый термин 自行车类车辆
+- **major** lordokami|1037 [explanation]: ciclos — принятый термин 自行车类车辆
+- **minor** lordokami|1043 [c]: неуклюжая формулировка «按与通常方向相反方向使用»
+- **minor** lordokami|1064 [b]: потеряна модальность puede provocar
+- **minor** lordokami|1162 [b]: «de menor importancia» передано как «次要» — неестественно; уточнено «严重程度更低»
+- **minor** lordokami|1199 [text]: основа «涉及……» + варианты b/c «仅涉及…» дают дублирование «涉及仅涉及»; основа перестроена в вопрос
+- **minor** lordokami|1213 [a]: связка «属于既是主动的也是被动的安全系统» неграмматична; теперь «属于主动兼被动安全系统»
+- **minor** lordokami|1245 [explanation]: «es conveniente» = рекомендуется (最好), а не обязанность 应当
+- **major** lordokami|1251 [a]: «paso» здесь — переход/пересечение, «通道» читается как дорожка/полоса (путается с carril bici)
+- **major** lordokami|1251 [b]: то же: paso para ciclistas = велопереход, а не «通道»
+- **major** lordokami|1251 [c]: единообразие с a/b: paso = 横道
+- **major** lordokami|1251 [explanation]: согласование с исправленными вариантами
+- **minor** lordokami|1261 [text]: «后果之一是……只有…» противоречиво; передать «entre otras consecuencias» и согласовать с вариантами
+- **minor** lordokami|1261 [a]: связка с новой основой
+- **minor** lordokami|1261 [b]: связка с новой основой
+- **minor** lordokami|1261 [c]: убран повтор «造成…造成»
+- **minor** lordokami|1261 [explanation]: согласовано с основой, убран повтор
+- **major** lordokami|1279 [text]: в переводе неясно, кто вливается: читалось как «когда ВЫ вливаетесь, облегчайте манёвр другим»; смысл — облегчать манёвр вливающимся ТС
+- **minor** lordokami|1279 [a]: связка с перестроенной основой
+- **major** lordokami|1279 [explanation]: исправлено то же смещение смысла: облегчать манёвр вливающемуся ТС
+- **minor** lordokami|1289 [a]: «inferior a» = меньше (少于), не «不超过»
+- **minor** lordokami|1290 [a]: неестественная концовка «之后立即。»
+- **minor** lordokami|1301 [a]: неграмматичное «让行在…骑行者»
+- **major** lordokami|1314 [text]: основа «在……上通行。» с многоточием в середине; связка с вариантом a «在仅城际道路上通行» неграмматична
+- **major** lordokami|1314 [a]: согласование с перестроенной основой, «únicamente» сохранено
+- **minor** lordokami|1314 [b]: согласование с перестроенной основой, пунктуация
+- **minor** lordokami|1314 [c]: согласование с перестроенной основой, пунктуация
+- **minor** lordokami|1331 [explanation]: потеряна модальность «puede aumentar»
+- **major** lordokami|1361 [a]: ES «con prioridad sobre la vía a la izquierda» = приоритет НАД левой дорогой (знак P-1b); перевод (по EN) сказал обратное
+- **minor** lordokami|1545 [explanation]: puede afectar передано как утверждение 会影响; добавлено 可能
+- **minor** lordokami|1562 [a]: apartar a la derecha передано через 停放 (термин estacionamiento); нейтральное 移至右侧
+- **minor** lordokami|1562 [explanation]: согласовано с вариантом a
+- **minor** lordokami|1570 [c]: неестественное 而且一律可以 для 'Sí, siempre'
+- **minor** lordokami|1633 [c]: «喝完最后一杯酒后立即» с основой «……是在» звучит неграмматично; перестроено в естественное продолжение
+- **minor** lordokami|1717 [b]: 与解释用词统一（摩托车为拧油门，“猛加油门”更贴切）
+- **minor** lordokami|1720 [text]: “等待”为原文没有的词，暗示答案b
+- **major** lordokami|1736 [text]: 原结构“该处掉头方式为……”与选项c（掉头并变更行驶方向）连接不通；改为各选项都能衔接的主干
+- **minor** lordokami|1774 [explanation]: “使用……使用”重复，句子别扭
+- **minor** lordokami|1795 [text]: curva de visibilidad reducida 与其他题（1727）统一为“视线不良”
+- **minor** lordokami|1795 [explanation]: 术语统一：视线不良
+- **major** lordokami|1800 [c]: “有义务……其行为不得不当地妨碍交通”与主干连接不合语法
+- **minor** lordokami|1800 [explanation]: “有义务使其行为不得……”句式别扭，与选项c统一
+- **minor** lordokami|155902 [c]: “从……假想线之间通过”不通顺；原意为穿越连线
+- **minor** lordokami|155906 [text]: связка «该路口……您没有/享有通行优先权» неграмматична; добавлено 在
+- **minor** lordokami|155935 [b]: «存储在记忆中» — калька; для радио «memoria» = предустановка
+- **major** lordokami|155964 [explanation]: «不得不系安全带» читается как «вынуждены пристегнуться», двусмысленно; смысл: нельзя ехать без ремня
+- **major** lordokami|155979 [b]: «menos de» = 不足; «以下» в китайском включает границу 3500
+- **major** lordokami|155979 [c]: «más de» = 超过; «以上» включает 3500
+- **minor** lordokami|155986 [text]: «discurra dentro de poblado» = проходит внутри населённого пункта, не «穿过»; согласовано с 155930
+- **minor** lordokami|155986 [explanation]: то же, что в text
+- **major** lordokami|1844 [text]: «más de 3.500 kg» = 超过, а не 以上 (включает 3500); единообразие с 1869
+- **major** lordokami|1844 [explanation]: «más de» = 超过, а не 以上
+- **minor** lordokami|1873 [explanation]: пропущен предлог 以 (最高可以以…的速度)
+- **minor** lordokami|1973 [c]: «喝完最后一杯酒后立即» неестественно
+- **minor** lordokami|2165 [c]: варианты a и c различаются только условием про перекрёсток — формулировку «mínimo indispensable» и «invadir un cruce» привести к единой (как в a и в 2220)
+- **minor** lordokami|2165 [b]: единообразие «invadir un cruce de vías» = 驶入交叉路口 (как в 2220)
+- **minor** lordokami|1943 [a]: тавтология «以此车速行驶的最高车速»
+- **minor** rd518-2026|003 [explanation]: «homologado o certificado» передано тавтологией 经认证或获认证; разграничены 型式认可/认证
+- **minor** rd518-2026|010 [explanation]: «homologado o certificado» передано тавтологией 经认证或获认证; разграничены 型式认可/认证
+- **minor** rd518-2026|022 [c]: «homologado o certificado» передано тавтологией 经认证或获认证; разграничены 型式认可/认证
+- **minor** rd518-2026|055 [explanation]: «homologado o certificado» передано тавтологией 经认证或获认证; разграничены 型式认可/认证
+- **major** rd518-2026|062 [c]: «sin alcanzarlo» = не наехать/не догнать с ударом; 追上 значит просто «догнать»

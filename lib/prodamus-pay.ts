@@ -37,7 +37,7 @@ export async function createProdamusPaymentUrl(user: Profile, opts: { plan: Plan
   const params: Record<string, unknown> = {
     do: 'pay',
     order_id: orderId,
-    products: [{ name: `${SERVICE_NAME} доступ на ${plan.days} дней`.slice(0, 128), price: formatRub(kopecks), quantity: '1' }],
+    products: [{ name: (plan.lifetime ? `${SERVICE_NAME} безлимитный доступ навсегда` : `${SERVICE_NAME} доступ на ${plan.days} дней`).slice(0, 128), price: formatRub(kopecks), quantity: '1' }],
     urlReturn: `${env.siteUrl}/pay/fail`,
     urlSuccess: `${env.siteUrl}/pay/success`,
     urlNotification: `${env.siteUrl}/api/prodamus/webhook`,

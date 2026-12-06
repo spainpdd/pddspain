@@ -10,16 +10,18 @@ const PAYMENTS_CTE = `
     select 'prodamus'::text as src, i.order_id::text as ref, i.user_id, i.status, i.is_test,
            i.sum_rub::float8 as amount, 'RUB'::text as currency,
            i.shown_currency, i.shown_amount::float8 as shown_amount, null::float8 as fee, i.payment_method,
-           i.created_at, i.paid_at, p.days_granted
+           i.created_at, i.paid_at, p.days_granted,
+           i.reminder_sent_at, i.reminder_result, i.help_requested_at
       from prodamus_orders i left join payments p on p.stripe_session_id = 'pd:' || i.order_id::text
     union all
     select 'stripe', p.stripe_session_id, p.user_id, 'paid', false,
            (p.amount_cents / 100.0)::float8, upper(p.currency), null, null, null, null,
-           p.created_at, p.created_at, p.days_granted
+           p.created_at, p.created_at, p.days_granted,
+           null::timestamptz, null::text, null::timestamptz
       from payments p where p.stripe_session_id not like 'pd:%'
   )`;
 
-export const PAYMENT_FILTERS = ['all', 'live', 'test', 'pending'] as const;
+export const PAYMENT_FILTERS = ['all', 'live', 'test', 'pending', 'help'] as const;
 export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
 
 const PAY_FILTER_SQL: Record<PaymentFilter, string> = {
@@ -27,6 +29,7 @@ const PAY_FILTER_SQL: Record<PaymentFilter, string> = {
   live: `x.status = 'paid' and not x.is_test`,
   test: 'x.is_test',
   pending: `x.status = 'pending'`,
+  help: `x.status = 'pending' and x.help_requested_at is not null`,
 };
 
 export interface PaymentRow {
@@ -46,6 +49,9 @@ export interface PaymentRow {
   created_at: string;
   paid_at: string | null;
   days_granted: number | null;
+  reminder_sent_at: string | null;
+  reminder_result: string | null;
+  help_requested_at: string | null;
 }
 
 export async function listPayments(o: { filter?: string; page?: number; perPage?: number; user?: string } = {}) {
@@ -70,7 +76,7 @@ export async function listPayments(o: { filter?: string; page?: number; perPage?
     params,
   );
   return {
-    rows: rows.map((r: any) => ({ ...r, created_at: iso(r.created_at) as string, paid_at: iso(r.paid_at) })) as PaymentRow[],
+    rows: rows.map((r: any) => ({ ...r, created_at: iso(r.created_at) as string, paid_at: iso(r.paid_at), reminder_sent_at: iso(r.reminder_sent_at), help_requested_at: iso(r.help_requested_at) })) as PaymentRow[],
     total,
     page,
     perPage,

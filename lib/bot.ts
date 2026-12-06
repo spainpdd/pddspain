@@ -14,6 +14,8 @@ import { confirmLoginTicket } from './repo/login-tickets';
 import { digestSummary, digestTitle, listDigestPages, listDigestRecipients, logDigest, sentPageIds } from './repo/digest';
 import { choicesOf, type Choice, type Profile } from './types';
 import { isChoice } from './engine';
+import { isLifetimeAccess } from './plans';
+import { claimReminder, listReminderCandidates, markHelpRequested, setReminderResult } from './repo/prodamus';
 
 const HELP =
   'Команды:\n🎯 /question — вопрос дня\n📊 /stats — твои результаты\n🔕 /stop — отключить рассылку\n🔔 /start — включить рассылку';
@@ -130,6 +132,8 @@ export async function handleUpdate(update: any, tg: TgCall = callTelegram): Prom
 
 async function handleCallback(cb: any, tg: TgCall) {
   const data = String(cb.data ?? '');
+  const help = /^h:(\d{1,18})$/.exec(data);
+  if (help) return handlePayHelp(cb, help[1], tg);
   const match = /^d:([0-9a-f-]{36}):([abc])$/i.exec(data);
   const chatId = cb.message?.chat?.id;
   if (!match || !chatId) {
@@ -252,7 +256,9 @@ export async function notifyPaid(telegramId: number, until: string, tg: TgCall =
   await tg('sendMessage', {
     chat_id: telegramId,
     parse_mode: 'HTML',
-    text: `✅ Оплата получена. Доступ открыт до <b>${new Date(until).toLocaleDateString('ru-RU')}</b>. Удачи на экзамене!`,
+    text: isLifetimeAccess(until)
+      ? '✅ Оплата получена. Доступ открыт <b>навсегда</b>. Удачи на экзамене!'
+      : `✅ Оплата получена. Доступ открыт до <b>${new Date(until).toLocaleDateString('ru-RU')}</b>. Удачи на экзамене!`,
     reply_markup: openAppKeyboard('/test'),
   }).catch(() => {});
 }
@@ -270,5 +276,97 @@ export async function notifyGift(telegramId: number, until: string, tg: TgCall =
     return true;
   } catch {
     return false;
+  }
+}
+
+/* ───────── напоминание о неоплаченном заказе ───────── */
+
+type ReminderLang = 'ru' | 'hy';
+
+const REMINDER_TEXT: Record<ReminderLang, (name: string) => string> = {
+  ru: (name) =>
+    [
+      `Здравствуйте${name ? ', ' + esc(name) : ''}! 👋`,
+      'Вы начали оформлять доступ в «DGT Права», но оплата не завершилась. Так бывает: карта не прошла, банк запросил подтверждение или страница оплаты показалась непонятной.',
+      '<b>Нужна ли помощь с оплатой?</b> Нажмите «Нужна помощь» — мы сами напишем вам в Telegram и всё подскажем. Если помощь не нужна, можно просто вернуться к оплате.',
+    ].join('\n\n'),
+  hy: (name) =>
+    [
+      `Բարև Ձեզ${name ? ', ' + esc(name) : ''}։ 👋`,
+      'Դուք սկսել եք «DGT Права»-ի հասանելիության ձևակերպումը, սակայն վճարումը չի ավարտվել։ Դա պատահում է. քարտը չի անցել, բանկը հաստատում է պահանջել, կամ վճարման էջը անհասկանալի է թվացել։',
+      '<b>Օգնության կարիք ունե՞ք վճարման հարցում։</b> Սեղմեք «Օգնություն է պետք»՝ մենք ինքներս կգրենք Ձեզ Telegram-ում։ Եթե օգնություն պետք չէ, կարող եք պարզապես վերադառնալ վճարմանը։',
+    ].join('\n\n'),
+};
+
+const REMINDER_BUTTONS: Record<ReminderLang, { pay: string; help: string }> = {
+  ru: { pay: 'Вернуться к оплате', help: 'Нужна помощь' },
+  hy: { pay: 'Վերադառնալ վճարմանը', help: 'Օգնություն է պետք' },
+};
+
+/** Сообщение-напоминание и кнопки. Кнопка оплаты — только если сайт на https (иначе Telegram отклонит всё сообщение) */
+export function paymentReminderMessage(lang: string, orderId: string, name: string | null) {
+  const l: ReminderLang = lang === 'hy' ? 'hy' : 'ru';
+  const b = REMINDER_BUTTONS[l];
+  const row: { text: string; url?: string; callback_data?: string }[] = [];
+  if (env.siteUrl.startsWith('https://')) row.push({ text: b.pay, url: env.siteUrl + '/pay' });
+  row.push({ text: b.help, callback_data: `h:${orderId}` });
+  return { text: REMINDER_TEXT[l]((name ?? '').trim()), reply_markup: { inline_keyboard: [row] } };
+}
+
+/**
+ * Напоминания о неоплаченных заказах: каждому подходящему человеку — одно сообщение (условия — в listReminderCandidates).
+ * Запускается из ежедневного крона (/api/cron/daily) и отдельно по /api/cron/payment-reminders.
+ */
+export async function sendPaymentReminders(tg: TgCall = callTelegram, delayMs = 40) {
+  const list = await listReminderCandidates();
+  const res = { candidates: list.length, sent: 0, blocked: 0, failed: 0, skipped: 0 };
+  for (const c of list) {
+    if (!(await claimReminder(c.order_id))) {
+      res.skipped++;
+      continue;
+    }
+    try {
+      const m = paymentReminderMessage(c.trans_lang, c.order_id, c.display_name);
+      await tg('sendMessage', { chat_id: c.telegram_id, parse_mode: 'HTML', text: m.text, reply_markup: m.reply_markup });
+      await setReminderResult(c.order_id, 'sent');
+      res.sent++;
+    } catch (e) {
+      if (e instanceof TelegramError && e.blocked) {
+        await setReminderResult(c.order_id, 'blocked');
+        res.blocked++;
+      } else {
+        await setReminderResult(c.order_id, 'failed');
+        res.failed++;
+      }
+    }
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return res;
+}
+
+/** «Нужна помощь» в напоминании: подтверждаем человеку и сразу пишем администраторам, кому и о каком заказе */
+async function handlePayHelp(cb: any, orderId: string, tg: TgCall) {
+  const chatId = cb.message?.chat?.id;
+  const profile = await getProfileByTelegramId(cb.from.id);
+  const order = profile ? await markHelpRequested(orderId, profile.id) : null;
+  if (!profile || !order || !chatId) {
+    await tg('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
+    return;
+  }
+  const hy = profile.trans_lang === 'hy';
+  await tg('answerCallbackQuery', { callback_query_id: cb.id, text: hy ? 'Շնորհակալություն, շուտով կգրենք' : 'Спасибо! Скоро напишем' }).catch(() => {});
+  await tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text: hy ? 'Շնորհակալություն։ Մենք շուտով կգրենք Ձեզ այստեղ՝ Telegram-ում։' : 'Спасибо! Мы получили запрос и скоро напишем вам здесь, в Telegram.',
+  }).catch(() => {});
+  const who = [esc(profile.display_name || 'без имени'), profile.telegram_username ? `@${esc(profile.telegram_username)}` : null, `id ${profile.telegram_id}`].filter(Boolean).join(' · ');
+  const text = [
+    '🆘 <b>Просят помощь с оплатой</b>',
+    `${who}\n<a href="tg://user?id=${profile.telegram_id}">Написать в Telegram</a>`,
+    `Заказ №${order.order_id}, тариф ${esc(order.plan)}, ${Math.round(order.sum_kopecks / 100).toLocaleString('ru-RU')} ₽, создан ${new Date(order.created_at).toLocaleString('ru-RU', { timeZone: 'Europe/Madrid' })}`,
+  ].join('\n\n');
+  for (const adminId of env.adminTelegramIds) {
+    await tg('sendMessage', { chat_id: adminId, parse_mode: 'HTML', text }).catch(() => {});
   }
 }
