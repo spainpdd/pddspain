@@ -29,3 +29,15 @@ Lang/TransLang и LANGS в lib/types.ts, селектор языка в проф
 Дополнительно: `site-i18n-zh.ts` — китайские тексты лендинга, входа и cookie-баннера (заготовка, не подключена).
 
 Порядок применения (когда решите включать): 1) _question_fixes/question-fixes.sql  2) 020_zh_constraints.sql  3) 021_zh_translations_part1..4.sql. Китайский текст уже соответствует ИСПРАВЛЕННЫМ вопросам.
+
+
+## Обновление 07.12.2026 — порядок применения в Supabase SQL Editor (после проверки ВСЕХ вопросов)
+
+1. `_question_fixes/question-fixes.sql` (часть 1: 100 вопросов; в конце проверка должна вернуть 0 строк)
+2. `_question_fixes/question-fixes-2.sql` (часть 2: остальные правки; проверка — 0 строк)
+3. по желанию `_question_fixes/question-fixes-2-optional-keys.sql` (смена ключей со средней уверенностью, см. `QUESTION_FIXES_REPORT_2.md`)
+4. `020_zh_constraints.sql`
+5. `021_zh_translations_part1..4.sql` (китайский уже учитывает обе части правок)
+6. только если применён пункт 3 и китайский уже вставлен: `021b_zh_optional_keys.sql`
+
+Миграции приложения: `supabase/migrations/019_payment_reminders.sql` (напоминания об оплате) — отдельно, до выкладки кода с напоминаниями.
