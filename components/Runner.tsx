@@ -221,7 +221,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
             </div>
             <span className="text-slate-400">→</span>
             <div className="flex gap-1 rounded-full bg-slate-100 p-0.5">
-              {(['ru', 'hy'] as TransLang[]).map((l) => {
+              {(['ru', 'hy', 'zh'] as TransLang[]).map((l) => {
                 const active = lang.showTrans && lang.trans === l;
                 return (
                   <button

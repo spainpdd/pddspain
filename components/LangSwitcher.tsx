@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 const OPTIONS: { code: SiteLang; label: string; title: string }[] = [
   { code: 'ru', label: 'RU', title: 'Русский' },
   { code: 'hy', label: 'ՀԱՅ', title: 'Հայերեն' },
+  { code: 'zh', label: '中文', title: '简体中文' },
 ];
 
 /** Компактный переключатель языка публичных страниц: пилюля с глобусом и двумя вариантами */

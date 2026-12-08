@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-type L = 'es' | 'en' | 'ru' | 'hy';
+type L = 'es' | 'en' | 'ru' | 'hy' | 'zh';
 interface T { text: string; a: string; b: string; c: string; explanation: string; status: 'machine' | 'reviewed' }
 export interface EditorInitial {
   id?: string;
@@ -20,7 +20,7 @@ export interface EditorInitial {
 }
 
 const empty = (): T => ({ text: '', a: '', b: '', c: '', explanation: '', status: 'machine' });
-const LANG_NAMES: Record<L, string> = { es: 'Español (оригинал)', en: 'English', ru: 'Русский', hy: 'Հայերեն' };
+const LANG_NAMES: Record<L, string> = { es: 'Español (оригинал)', en: 'English', ru: 'Русский', hy: 'Հայերեն', zh: '中文 (简体)' };
 
 export default function QuestionEditor({ initial, topics }: { initial: EditorInitial; topics: string[] }) {
   const router = useRouter();
@@ -158,7 +158,7 @@ export default function QuestionEditor({ initial, topics }: { initial: EditorIni
       {/* языки */}
       <div>
         <div className="mb-3 flex flex-wrap gap-1">
-          {(['es', 'en', 'ru', 'hy'] as L[]).map((l) => (
+          {(['es', 'en', 'ru', 'hy', 'zh'] as L[]).map((l) => (
             <button key={l} onClick={() => setTab(l)} data-testid={`tab-${l}`}
               className={cn('rounded-xl px-4 py-2 text-sm font-semibold', tab === l ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400')}>
               {l.toUpperCase()} {filled(l) ? (f.i18n[l]!.status === 'reviewed' ? '✓' : '•') : '—'}

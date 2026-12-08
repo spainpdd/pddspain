@@ -48,11 +48,11 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Re
         </select>
         <select name="missing" defaultValue={f.missing} className="input">
           <option value="">Перевод: любой</option>
-          {(['en', 'ru', 'hy'] as Lang[]).map((l) => <option key={l} value={l}>Нет {l.toUpperCase()}</option>)}
+          {(['en', 'ru', 'hy', 'zh'] as Lang[]).map((l) => <option key={l} value={l}>Нет {l.toUpperCase()}</option>)}
         </select>
         <select name="machine" defaultValue={f.machine} className="input">
           <option value="">Проверка: любая</option>
-          {(['es', 'en', 'ru', 'hy'] as Lang[]).map((l) => <option key={l} value={l}>{l.toUpperCase()} не проверен</option>)}
+          {(['es', 'en', 'ru', 'hy', 'zh'] as Lang[]).map((l) => <option key={l} value={l}>{l.toUpperCase()} не проверен</option>)}
         </select>
         <button className="btn btn-ghost btn-sm">Показать</button>
       </form>

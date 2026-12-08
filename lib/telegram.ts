@@ -44,7 +44,7 @@ export const callTelegram: TgCall = async (method, payload) => {
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const FLAG: Record<string, string> = { es: '🇪🇸 Español', ru: '🇷🇺 Русский', hy: '🇦🇲 Հայերեն' };
+const FLAG: Record<string, string> = { es: '🇪🇸 Español', ru: '🇷🇺 Русский', hy: '🇦🇲 Հայերեն', zh: '🇨🇳 中文' };
 
 /** Один языковой блок: подпись языка, вопрос жирным, варианты ответа с жирными буквами */
 function block(lang: string, c: Content) {

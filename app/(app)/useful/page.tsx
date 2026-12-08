@@ -8,7 +8,7 @@ export const metadata = { title: 'Полезно' };
 
 export default async function UsefulPage() {
   const user = await requireUser();
-  const groups = await listPublicUseful(user.trans_lang);
+  const groups = await listPublicUseful(user.trans_lang === 'hy' ? 'hy' : 'ru');
 
   return (
     <div>

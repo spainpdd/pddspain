@@ -105,6 +105,7 @@ export async function saveQuestion(input: SaveQuestionInput): Promise<string> {
     }
     for (const lang of LANGS) {
       const t = input.i18n[lang];
+      if (t === undefined && lang !== 'es') continue; // язык не передан формой — оставляем как есть (не стираем перевод)
       const filled = t && (t.text?.trim() || t.a?.trim() || t.b?.trim() || t.c?.trim() || t.explanation?.trim());
       if (!filled) {
         if (lang !== 'es') await q.query('delete from question_translations where question_id=$1 and lang=$2', [id, lang]);

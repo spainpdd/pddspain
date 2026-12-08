@@ -11,7 +11,7 @@ export const metadata = { title: 'Полезно' };
 
 export default async function UsefulArticlePage({ params }: { params: { slug: string } }) {
   const user = await requireUser();
-  const page = await getPublicPage(params.slug, user.trans_lang);
+  const page = await getPublicPage(params.slug, user.trans_lang === 'hy' ? 'hy' : 'ru');
   if (!page) notFound();
 
   return (

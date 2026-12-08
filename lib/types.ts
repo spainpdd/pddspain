@@ -1,13 +1,13 @@
-export type Lang = 'es' | 'en' | 'ru' | 'hy';
+export type Lang = 'es' | 'en' | 'ru' | 'hy' | 'zh';
 export type StudyLang = 'es' | 'en';
-export type TransLang = 'ru' | 'hy';
+export type TransLang = 'ru' | 'hy' | 'zh';
 export type Choice = 'a' | 'b' | 'c';
 export type RightsStatus = 'own' | 'dgt_official' | 'licensed' | 'unverified';
 /** official — основной платный тренажёр (прогресс, разблокировка по порядку); mixed — доп. тесты без ограничений */
 export type TestCategory = 'official' | 'mixed';
 export type TranslationStatus = 'machine' | 'reviewed';
 
-export const LANGS: Lang[] = ['es', 'en', 'ru', 'hy'];
+export const LANGS: Lang[] = ['es', 'en', 'ru', 'hy', 'zh'];
 export const CHOICES: Choice[] = ['a', 'b', 'c'];
 export const RIGHTS_STATUSES: RightsStatus[] = ['own', 'dgt_official', 'licensed', 'unverified'];
 export const TEST_CATEGORIES: TestCategory[] = ['official', 'mixed'];

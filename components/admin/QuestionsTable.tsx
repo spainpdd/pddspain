@@ -92,7 +92,7 @@ export default function QuestionsTable({ rows, topics }: { rows: Row[]; topics: 
                 <td className={cn('p-3 text-xs', RIGHTS[r.rights_status]?.[1])}>{RIGHTS[r.rights_status]?.[0] ?? r.rights_status}</td>
                 <td className="p-3">
                   <div className="flex gap-1 text-[10px] font-semibold">
-                    {(['es', 'en', 'ru', 'hy'] as const).map((l) => {
+                    {(['es', 'en', 'ru', 'hy', 'zh'] as const).map((l) => {
                       const st = r.langs?.[l];
                       return <span key={l} title={st === 'reviewed' ? 'проверен' : st ? 'не проверен' : 'нет'} className={cn('rounded px-1.5 py-0.5', st === 'reviewed' ? 'bg-green-500/20 text-green-300' : st ? 'bg-amber-500/15 text-amber-700' : 'bg-slate-100 text-slate-600')}>{l.toUpperCase()}</span>;
                     })}

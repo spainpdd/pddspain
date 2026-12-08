@@ -9,7 +9,8 @@ const KEY = 'cookie_notice';
 function readLang(): SiteLang {
   try {
     const m = document.cookie.match(/(?:^|;\s*)site_lang=([^;]+)/);
-    return normalizeLang(m?.[1]) ?? (navigator.language?.toLowerCase().startsWith('hy') ? 'hy' : 'ru');
+    const nav = navigator.language?.toLowerCase() ?? '';
+    return normalizeLang(m?.[1]) ?? (nav.startsWith('hy') ? 'hy' : nav.startsWith('zh') ? 'zh' : 'ru');
   } catch {
     return 'ru';
   }

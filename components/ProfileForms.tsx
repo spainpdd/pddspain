@@ -33,8 +33,8 @@ export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: 
       <div>
         <span className="label">Перевод</span>
         <div className="flex gap-1 rounded-xl bg-ink p-1">
-          {(['ru', 'hy'] as TransLang[]).map((l) => (
-            <button key={l} className={seg(s.trans === l)} onClick={() => update({ trans: l })}>{l === 'ru' ? 'Русский' : 'Հայերեն'}</button>
+          {(['ru', 'hy', 'zh'] as TransLang[]).map((l) => (
+            <button key={l} className={seg(s.trans === l)} onClick={() => update({ trans: l })}>{l === 'ru' ? 'Русский' : l === 'hy' ? 'Հայերեն' : '中文'}</button>
           ))}
         </div>
       </div>

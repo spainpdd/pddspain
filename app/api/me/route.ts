@@ -26,7 +26,7 @@ export async function PATCH(req: Request) {
     patch.study_lang = b.study_lang;
   }
   if (b.trans_lang !== undefined) {
-    if (!['ru', 'hy'].includes(b.trans_lang)) return fail(400, 'bad_trans_lang');
+    if (!['ru', 'hy', 'zh'].includes(b.trans_lang)) return fail(400, 'bad_trans_lang');
     patch.trans_lang = b.trans_lang;
   }
   if (b.auto_translate !== undefined) patch.auto_translate = !!b.auto_translate;
