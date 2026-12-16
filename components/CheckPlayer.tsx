@@ -12,7 +12,8 @@ import { CheckCircle2, XCircle, Trophy, Clock } from 'lucide-react';
 import type { AnswerMap, PlayerQuestion, StudyLang, TransLang } from '@/lib/types';
 import type { CheckResult, RunTestWithQuestions } from '@/lib/repo/checkpoints';
 import { MAX_ERRORS } from '@/lib/engine';
-import { cn, plural } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { useT } from './UiProvider';
 import Runner, { clearSaved, loadSavedAnswers, type LangState } from './Runner';
 
 interface Props {
@@ -42,6 +43,7 @@ async function post(url: string, body: unknown) {
 
 export default function CheckPlayer({ runId, milestone, final, tests, minutes, settings }: Props) {
   const router = useRouter();
+  const tr = useT();
   const storeKey = `dgt:check:${runId}`;
   const runnerKey = (i: number) => `${storeKey}:${tests[i].key}`;
   const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
@@ -144,7 +146,7 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
   }, []);
 
   const deadline = stored?.started[finished] ? stored.started[finished] + limitMs : undefined;
-  const title = final ? 'Финальная проверка' : 'Проверка: закрепление';
+  const title = final ? tr('Финальная проверка') : tr('Проверка: закрепление');
   const totalErrors = useMemo(() => result?.tests.reduce((n, t) => n + t.errors, 0) ?? 0, [result]);
 
   if (phase === 'loading' || !stored) return null;
@@ -159,24 +161,24 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
         <h1 className="mt-4 text-2xl font-bold" data-testid="check-title">{title}</h1>
         <p className="mt-2 max-w-xs text-slate-500">
           {final
-            ? 'Последний рубеж: случайные тесты из всего курса.'
-            : `Закрепляем пройденное: случайные тесты из первых ${milestone}.`}
+            ? tr('Последний рубеж: случайные тесты из всего курса.')
+            : tr('Закрепляем пройденное: случайные тесты из первых {n}.', { n: milestone })}
         </p>
         <ul className="mt-5 w-full max-w-xs space-y-1.5 rounded-2xl border border-slate-200 bg-ink-900 p-4 text-left text-sm text-slate-600">
           <li>
-            Тестов подряд: <b>{tests.length}</b>
+            {tr('Тестов подряд')}: <b>{tests.length}</b>
           </li>
           <li>
-            Время: <b>{minutes} минут</b> на каждый тест
+            {tr('Время')}: <b>{tr('{n} минут', { n: minutes })}</b> {tr('на каждый тест')}
           </li>
           <li>
-            Допустимо: <b>не больше {MAX_ERRORS} ошибок</b> в каждом тесте
+            {tr('Допустимо')}: <b>{tr('не больше {n} ошибок', { n: MAX_ERRORS })}</b> {tr('в каждом тесте')}
           </li>
-          <li>Подсказок нет, результат — только в конце</li>
+          <li>{tr('Подсказок нет, результат — только в конце')}</li>
         </ul>
         <Actions>
-          <button className="btn btn-primary w-full" onClick={startTest} data-testid="check-start">Начать</button>
-          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>Назад к тестам</button>
+          <button className="btn btn-primary w-full" onClick={startTest} data-testid="check-start">{tr('Начать')}</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>{tr('Назад к тестам')}</button>
         </Actions>
       </Screen>
     );
@@ -188,19 +190,19 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
       <Screen>
         <CheckCircle2 size={56} className="text-brand-500" />
         <h1 className="mt-4 text-xl font-bold" data-testid="check-between">
-          Тест {finished} из {tests.length} завершён
+          {tr('Тест {n} из {total} завершён', { n: finished, total: tests.length })}
         </h1>
         <p className="mt-2 max-w-xs text-slate-500">
           {finished >= tests.length
-            ? 'Не удалось отправить результат. Ответы сохранены.'
-            : `Результат покажем в самом конце. Следующий тест — ${minutes} минут, таймер запустится после нажатия.`}
+            ? tr('Не удалось отправить результат. Ответы сохранены.')
+            : tr('Результат покажем в самом конце. Следующий тест — {n} минут, таймер запустится после нажатия.', { n: minutes })}
         </p>
         {err && <p className="mt-3 max-w-xs text-sm text-red-600" role="alert">{err}</p>}
         <Actions>
           {finished >= tests.length ? (
-            <button className="btn btn-primary w-full" onClick={() => void submit(stored.done)} data-testid="check-resubmit">Отправить результат ещё раз</button>
+            <button className="btn btn-primary w-full" onClick={() => void submit(stored.done)} data-testid="check-resubmit">{tr('Отправить результат ещё раз')}</button>
           ) : (
-            <button className="btn btn-primary w-full" onClick={startTest} data-testid="check-next-test">Тест {finished + 1} из {tests.length}</button>
+            <button className="btn btn-primary w-full" onClick={startTest} data-testid="check-next-test">{tr('Тест {n} из {total}', { n: finished + 1, total: tests.length })}</button>
           )}
         </Actions>
       </Screen>
@@ -208,7 +210,7 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
   }
 
   if (phase === 'submitting') {
-    return <Screen><p className="text-slate-500">Проверяем результат…</p></Screen>;
+    return <Screen><p className="text-slate-500">{tr('Проверяем результат…')}</p></Screen>;
   }
 
   // ---------------------------------------------------------------- прохождение
@@ -223,9 +225,9 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
           onLang={changeLang}
           onFinish={finishTest}
           onExit={() => setAskExit(true)}
-          label={`Проверка ${idx + 1}/${tests.length}`}
+          label={tr('Проверка {n}/{total}', { n: idx + 1, total: tests.length })}
           persistKey={runnerKey(idx)}
-          finishLabel={idx === tests.length - 1 ? 'Завершить проверку' : 'Завершить тест'}
+          finishLabel={idx === tests.length - 1 ? tr('Завершить проверку') : tr('Завершить тест')}
           blind
           deadlineAt={deadline}
           onTimeUp={onTimeUp}
@@ -233,11 +235,11 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
         {askExit && (
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" data-testid="check-exit-dialog">
             <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl">
-              <h2 className="text-lg font-bold">Выйти из проверки?</h2>
-              <p className="mt-1 text-sm text-slate-500">Ответы сохранятся, но таймер теста продолжит идти. Набор тестов не изменится.</p>
+              <h2 className="text-lg font-bold">{tr('Выйти из проверки?')}</h2>
+              <p className="mt-1 text-sm text-slate-500">{tr('Ответы сохранятся, но таймер теста продолжит идти. Набор тестов не изменится.')}</p>
               <div className="mt-5 space-y-2.5">
-                <button className="btn btn-ghost w-full" onClick={() => setAskExit(false)}>Остаться</button>
-                <button className="btn btn-primary w-full" onClick={() => router.push('/test')} data-testid="check-exit">Выйти</button>
+                <button className="btn btn-ghost w-full" onClick={() => setAskExit(false)}>{tr('Остаться')}</button>
+                <button className="btn btn-primary w-full" onClick={() => router.push('/test')} data-testid="check-exit">{tr('Выйти')}</button>
               </div>
             </div>
           </div>
@@ -256,8 +258,8 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
         onLang={changeLang}
         onFinish={() => setPhase('result')}
         onExit={() => setPhase('result')}
-        label="Разбор ошибок"
-        finishLabel="Готово"
+        label={tr('Разбор ошибок')}
+        finishLabel={tr('Готово')}
       />
     );
   }
@@ -277,38 +279,38 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
       <Screen scroll>
         {result.passed ? (final ? <Trophy size={60} className="text-amber-500" /> : <CheckCircle2 size={60} className="text-green-500" />) : <XCircle size={60} className="text-red-500" />}
         <h1 className="mt-3 text-2xl font-bold" data-testid="check-result-title">
-          {result.passed ? (final ? 'Курс пройден!' : 'Проверка сдана') : 'Проверка не сдана'}
+          {result.passed ? (final ? tr('Курс пройден!') : tr('Проверка сдана')) : tr('Проверка не сдана')}
         </h1>
         <p className="mt-1.5 max-w-xs text-sm text-slate-500" data-testid="check-result-text">
           {result.passed
             ? final
-              ? 'Все тесты и финальная проверка позади. Вы готовы к экзамену.'
-              : 'Следующий тест открыт.'
-            : `Нужно не больше ${MAX_ERRORS} ошибок в каждом тесте. В следующей попытке тесты будут другими.`}
-          {totalErrors > 0 && ' Ошибки добавлены в раздел «Ошибки».'}
+              ? tr('Все тесты и финальная проверка позади. Вы готовы к экзамену.')
+              : tr('Следующий тест открыт.')
+            : tr('Нужно не больше {n} ошибок в каждом тесте. В следующей попытке тесты будут другими.', { n: MAX_ERRORS })}
+          {totalErrors > 0 && ' ' + tr('Ошибки добавлены в раздел «Ошибки».')}
         </p>
         <ul className="mt-5 w-full max-w-xs space-y-2" data-testid="check-result-list">
           {result.tests.map((t) => {
             const ok = t.errors <= MAX_ERRORS;
             return (
               <li key={t.category + t.number} className={cn('flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm', ok ? 'border-green-600/40 bg-green-500/10' : 'border-red-500/50 bg-red-500/10')}>
-                <span className="text-slate-700">Тест №{t.display}</span>
+                <span className="text-slate-700">{tr('Тест №{n}', { n: t.display })}</span>
                 <span className={cn('font-semibold', ok ? 'text-green-700' : 'text-red-700')}>
-                  {t.errors === 0 ? 'без ошибок' : `${t.errors} ${plural(t.errors, 'ошибка', 'ошибки', 'ошибок')}`}
+                  {t.errors === 0 ? tr('без ошибок') : `${t.errors} ${tr.plural(t.errors, 'ошибка|ошибки|ошибок')}`}
                 </span>
               </li>
             );
           })}
         </ul>
         <Actions>
-          {!result.passed && <button className="btn btn-primary w-full" onClick={retry} data-testid="check-retry">Пройти заново</button>}
-          {result.passed && <button className="btn btn-primary w-full" onClick={() => router.push('/test')}>К списку тестов</button>}
+          {!result.passed && <button className="btn btn-primary w-full" onClick={retry} data-testid="check-retry">{tr('Пройти заново')}</button>}
+          {result.passed && <button className="btn btn-primary w-full" onClick={() => router.push('/test')}>{tr('К списку тестов')}</button>}
           {totalErrors > 0 && (
             <button className="btn btn-ghost w-full" onClick={startReview} data-testid="check-review">
-              Разобрать ошибки ({new Set(result.tests.flatMap((t) => t.wrongIds)).size})
+              {tr('Разобрать ошибки')} ({new Set(result.tests.flatMap((t) => t.wrongIds)).size})
             </button>
           )}
-          {!result.passed && <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>К списку тестов</button>}
+          {!result.passed && <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>{tr('К списку тестов')}</button>}
         </Actions>
       </Screen>
     );

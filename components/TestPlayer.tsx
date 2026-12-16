@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import type { AnswerMap, PlayerQuestion, StudyLang, SubmitResult, TestCategory, TransLang } from '@/lib/types';
 import { MAX_ERRORS } from '@/lib/engine';
-import { plural } from '@/lib/utils';
+import { useT } from './UiProvider';
 import Runner, { clearSaved, type LangState } from './Runner';
 
 interface Props {
@@ -40,6 +40,7 @@ async function post(url: string, body: unknown) {
 
 export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null, adminNav = false, freeErrors = false }: Props) {
   const router = useRouter();
+  const t = useT();
   const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
   const [phase, setPhase] = useState<Phase>('play');
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -52,7 +53,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
 
   const key = mode === 'test' ? `dgt:run:test:${category}:${testNumber}` : undefined;
   const shownNumber = displayNumber ?? testNumber;
-  const label = mode === 'test' ? `Тест ${shownNumber}` : freeErrors ? 'Ошибки · бесплатный разбор' : 'Ошибки';
+  const label = mode === 'test' ? t('Тест {n}', { n: shownNumber ?? '' }) : freeErrors ? t('Ошибки · бесплатный разбор') : t('Ошибки');
   const [askExit, setAskExit] = useState(false);
 
   const changeLang = useCallback((l: LangState) => {
@@ -143,7 +144,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
   const goNext = () =>
     router.push(after?.kind === 'test' ? `/test/${after.category}/${after.number}` : after?.kind === 'check' ? `/test/check/${after.milestone}` : '/test');
   const nextLabel =
-    after?.kind === 'test' ? `Тест ${after.display}` : after?.kind === 'check' ? (after.final ? 'Финальная проверка' : 'Пройти проверку') : 'К списку тестов';
+    after?.kind === 'test' ? t('Тест {n}', { n: after.display }) : after?.kind === 'check' ? (after.final ? t('Финальная проверка') : t('Пройти проверку')) : t('К списку тестов');
 
   if (phase === 'play' || phase === 'submitting') {
     return (
@@ -158,24 +159,24 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
           countErrors={mode === 'test'}
           label={label}
           persistKey={key}
-          finishLabel={mode === 'test' ? 'Завершить тест' : 'Готово'}
+          finishLabel={mode === 'test' ? t('Завершить тест') : t('Готово')}
           freeNav={adminNav}
         />
-        {phase === 'submitting' && <Overlay>Проверяем результат…</Overlay>}
+        {phase === 'submitting' && <Overlay>{t('Проверяем результат…')}</Overlay>}
         {askExit && phase === 'play' && (
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" data-testid="exit-dialog">
             <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl">
-              <h2 className="text-lg font-bold">Выйти из теста?</h2>
-              <p className="mt-1 text-sm text-slate-500">Что сделать с вашими ответами в этом тесте?</p>
+              <h2 className="text-lg font-bold">{t('Выйти из теста?')}</h2>
+              <p className="mt-1 text-sm text-slate-500">{t('Что сделать с вашими ответами в этом тесте?')}</p>
               <div className="mt-5 space-y-2.5">
                 <button className="btn btn-primary w-full" onClick={exitKeep} data-testid="exit-keep">
-                  Сохранить и продолжить позже
+                  {t('Сохранить и продолжить позже')}
                 </button>
                 <button className="btn btn-ghost w-full text-red-600" onClick={exitDiscard} data-testid="exit-discard">
-                  Удалить ответы, начать с начала
+                  {t('Удалить ответы, начать с начала')}
                 </button>
                 <button className="btn btn-ghost w-full" onClick={() => setAskExit(false)} data-testid="exit-cancel">
-                  Остаться в тесте
+                  {t('Остаться в тесте')}
                 </button>
               </div>
             </div>
@@ -183,7 +184,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
         )}
         {err && (
           <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-lg rounded-xl bg-red-600 px-4 py-3 text-sm text-white" role="alert">
-            {err}. Ответы сохранены — нажмите «{mode === 'test' ? 'Завершить тест' : 'Готово'}» ещё раз.
+            {err}. {t('Ответы сохранены — нажмите «{btn}» ещё раз.', { btn: mode === 'test' ? t('Завершить тест') : t('Готово') })}
           </div>
         )}
       </>
@@ -193,8 +194,8 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
   if (phase === 'review' || phase === 'reviewSaving') {
     return (
       <>
-        <Runner key={`review-${reviewQs.length}`} questions={reviewQs} lang={lang} onLang={changeLang} onFinish={finishReview} onExit={() => setPhase('result')} label="Разбор ошибок" finishLabel="Готово" />
-        {phase === 'reviewSaving' && <Overlay>Сохраняем…</Overlay>}
+        <Runner key={`review-${reviewQs.length}`} questions={reviewQs} lang={lang} onLang={changeLang} onFinish={finishReview} onExit={() => setPhase('result')} label={t('Разбор ошибок')} finishLabel={t('Готово')} />
+        {phase === 'reviewSaving' && <Overlay>{t('Сохраняем…')}</Overlay>}
       </>
     );
   }
@@ -204,17 +205,17 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
     return (
       <Screen>
         <div className="text-5xl">{s.wrong === 0 ? '🎉' : '💪'}</div>
-        <h1 className="mt-4 text-2xl font-bold">{s.wrong === 0 ? 'Все верно!' : 'Пачка разобрана'}</h1>
+        <h1 className="mt-4 text-2xl font-bold">{s.wrong === 0 ? t('Все верно!') : t('Пачка разобрана')}</h1>
         <p className="mt-2 max-w-xs text-slate-400" data-testid="errors-summary">
-          Верно {s.correct} из {s.correct + s.wrong}.
-          {s.remaining > 0 && ` В разделе ошибок остаётся ещё ${s.remaining} ${plural(s.remaining, 'повторение', 'повторения', 'повторений')}.`}
+          {t('Верно {a} из {b}.', { a: s.correct, b: s.correct + s.wrong })}
+          {s.remaining > 0 && ' ' + t('В разделе ошибок остаётся ещё {n} {reps}.', { n: s.remaining, reps: t.plural(s.remaining, 'повторение|повторения|повторений') })}
         </p>
         <p className="mt-4 max-w-xs text-slate-700" data-testid="free-errors-paywall">
-          Это был бесплатный разбор. Раздел «Ошибки» полностью откроется после покупки подписки.
+          {t('Это был бесплатный разбор. Раздел «Ошибки» полностью откроется после покупки подписки.')}
         </p>
         <div className="mt-8 w-full max-w-xs space-y-3">
-          <button className="btn btn-primary w-full" data-testid="free-errors-pay" onClick={() => router.push('/pay')}>Открыть доступ</button>
-          <button className="btn btn-ghost w-full" onClick={() => router.push('/dashboard')}>На главную</button>
+          <button className="btn btn-primary w-full" data-testid="free-errors-pay" onClick={() => router.push('/pay')}>{t('Открыть доступ')}</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/dashboard')}>{t('На главную')}</button>
         </div>
       </Screen>
     );
@@ -225,22 +226,22 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
     return (
       <Screen>
         <div className="text-5xl">{s.wrong === 0 ? '🎉' : '💪'}</div>
-        <h1 className="mt-4 text-2xl font-bold">{s.wrong === 0 ? 'Все верно!' : 'Продолжаем разбор'}</h1>
+        <h1 className="mt-4 text-2xl font-bold">{s.wrong === 0 ? t('Все верно!') : t('Продолжаем разбор')}</h1>
         <p className="mt-2 text-slate-400" data-testid="errors-summary">
-          Верно {s.correct} из {s.correct + s.wrong}.{' '}
+          {t('Верно {a} из {b}.', { a: s.correct, b: s.correct + s.wrong })}{' '}
           {s.remaining > 0
-            ? `Осталось ${s.remaining} ${plural(s.remaining, 'повторение', 'повторения', 'повторений')} по ${s.questions} ${plural(s.questions, 'вопросу', 'вопросам', 'вопросам')}.`
-            : 'Раздел ошибок пуст — так держать!'}
+            ? t('Осталось {n} {reps} по {q} {qs}.', { n: s.remaining, reps: t.plural(s.remaining, 'повторение|повторения|повторений'), q: s.questions, qs: t.plural(s.questions, 'вопросу|вопросам|вопросам') })
+            : t('Раздел ошибок пуст — так держать!')}
         </p>
         <div className="mt-8 w-full max-w-xs space-y-3">
           {s.remaining > 0 && (
             <button className="btn btn-primary w-full" data-testid="more-errors" onClick={() => { setLoadingMore(true); router.refresh(); }}>
-              Ещё {Math.min(5, s.questions)}
+              {t('Ещё {n}', { n: Math.min(5, s.questions) })}
             </button>
           )}
-          <button className="btn btn-ghost w-full" onClick={() => router.push('/dashboard')}>На главную</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/dashboard')}>{t('На главную')}</button>
         </div>
-        {loadingMore && <Overlay>Загружаем…</Overlay>}
+        {loadingMore && <Overlay>{t('Загружаем…')}</Overlay>}
       </Screen>
     );
   }
@@ -249,11 +250,11 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
     return (
       <Screen>
         <CheckCircle2 size={64} className="text-green-500" />
-        <h1 className="mt-4 text-2xl font-bold">Тест {shownNumber} сдан</h1>
-        <p className="mt-2 max-w-xs text-slate-400">Ошибки сохранены в раздел «Ошибки» — вы вернётесь к ним позже.</p>
+        <h1 className="mt-4 text-2xl font-bold">{t('Тест {n} сдан', { n: shownNumber ?? '' })}</h1>
+        <p className="mt-2 max-w-xs text-slate-400">{t('Ошибки сохранены в раздел «Ошибки» — вы вернётесь к ним позже.')}</p>
         <Actions>
           <button className="btn btn-primary w-full" onClick={goNext}>{nextLabel}</button>
-          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>К списку тестов</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>{t('К списку тестов')}</button>
         </Actions>
       </Screen>
     );
@@ -267,25 +268,25 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
         {r.outcome === 'pass_review' && <AlertTriangle size={64} className="text-amber-500" />}
         {r.outcome === 'fail' && <XCircle size={64} className="text-red-500" />}
         <h1 className="mt-4 text-2xl font-bold" data-testid="result-title">
-          {r.outcome === 'perfect' && 'Без ошибок!'}
-          {r.outcome === 'pass_review' && 'Тест сдан'}
-          {r.outcome === 'fail' && 'Слишком много ошибок'}
+          {r.outcome === 'perfect' && t('Без ошибок!')}
+          {r.outcome === 'pass_review' && t('Тест сдан')}
+          {r.outcome === 'fail' && t('Слишком много ошибок')}
         </h1>
         <p className="mt-2 max-w-xs text-slate-400" data-testid="result-text">
-          {r.outcome === 'perfect' && `Все ${r.total} ответов верны. ${after?.kind === 'check' ? (after.final ? 'Дальше — финальная проверка.' : 'Дальше — проверка: закрепим пройденное.') : 'Следующий тест открыт.'}`}
-          {r.outcome === 'pass_review' && `Ошибок: ${r.errors}. Они уже в разделе «Ошибки» — давайте разберём их прямо сейчас.`}
-          {r.outcome === 'fail' && `Ошибок: ${r.errors} из ${r.total}. Чтобы открыть следующий тест, нужно не больше ${MAX_ERRORS}.`}
+          {r.outcome === 'perfect' && `${t('Все {n} ответов верны.', { n: r.total })} ${after?.kind === 'check' ? (after.final ? t('Дальше — финальная проверка.') : t('Дальше — проверка: закрепим пройденное.')) : t('Следующий тест открыт.')}`}
+          {r.outcome === 'pass_review' && t('Ошибок: {n}. Они уже в разделе «Ошибки» — давайте разберём их прямо сейчас.', { n: r.errors })}
+          {r.outcome === 'fail' && t('Ошибок: {n} из {total}. Чтобы открыть следующий тест, нужно не больше {max}.', { n: r.errors, total: r.total, max: MAX_ERRORS })}
         </p>
         <Actions>
           {r.outcome === 'perfect' && <button className="btn btn-primary w-full" onClick={goNext}>{nextLabel}</button>}
-          {r.outcome === 'pass_review' && <button className="btn btn-primary w-full" onClick={startReview}>Решить ошибки ({r.errors})</button>}
+          {r.outcome === 'pass_review' && <button className="btn btn-primary w-full" onClick={startReview}>{t('Решить ошибки')} ({r.errors})</button>}
           {r.outcome === 'fail' && (
             <>
-              <button className="btn btn-primary w-full" onClick={retry}>Пройти заново</button>
-              <button className="btn btn-ghost w-full" onClick={startReview}>Разобрать ошибки ({r.errors})</button>
+              <button className="btn btn-primary w-full" onClick={retry}>{t('Пройти заново')}</button>
+              <button className="btn btn-ghost w-full" onClick={startReview}>{t('Разобрать ошибки')} ({r.errors})</button>
             </>
           )}
-          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>К списку тестов</button>
+          <button className="btn btn-ghost w-full" onClick={() => router.push('/test')}>{t('К списку тестов')}</button>
         </Actions>
       </Screen>
     );

@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/env';
 import { verifyTelegramLogin } from '@/lib/telegram-auth';
-import { upsertTelegramUser } from '@/lib/repo/users';
+import { cookies } from 'next/headers';
+import { setInitialLang, upsertTelegramUser } from '@/lib/repo/users';
+import { attachReferral } from '@/lib/repo/referrals';
+import { getSiteLang } from '@/lib/site-lang';
 import { SESSION_COOKIE, cookieOptions, signSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +20,9 @@ export async function GET(req: Request) {
 
   const profile = await upsertTelegramUser(r.user);
   if (profile.blocked_at) return back('blocked');
+  // приглашение и язык лендинга (для нового аккаунта)
+  await attachReferral(profile.id, cookies().get('ref')?.value).catch(() => false);
+  await setInitialLang(profile.id, getSiteLang()).catch(() => {});
   const res = NextResponse.redirect(new URL('/dashboard', env.siteUrl));
   res.cookies.set(SESSION_COOKIE, signSession(profile.id), cookieOptions);
   return res;

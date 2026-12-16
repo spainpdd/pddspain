@@ -45,6 +45,13 @@ export async function upsertTelegramUser(u: TelegramUser): Promise<Profile> {
   return mapProfile(rows[0]);
 }
 
+/** Язык интерфейса и перевода для только что созданного аккаунта (по языку лендинга); у существующих пользователей не меняет ничего */
+export async function setInitialLang(userId: string, lang: unknown) {
+  if (lang !== 'ru' && lang !== 'hy' && lang !== 'zh') return;
+  const db = await getDb();
+  await db.query(`update profiles set trans_lang = $2 where id = $1 and created_at > now() - interval '3 minutes'`, [userId, lang]);
+}
+
 export async function getProfile(id: string): Promise<Profile | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = await getDb();

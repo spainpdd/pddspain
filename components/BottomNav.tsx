@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, BookOpen, AlertCircle, Lightbulb, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from './UiProvider';
 
 const items = [
   { href: '/dashboard', label: 'Главная', icon: Home },
@@ -15,6 +16,7 @@ const items = [
 ];
 
 export default function BottomNav({ errorsOpen }: { errorsOpen: number }) {
+  const t = useT();
   const pathname = usePathname() ?? '';
   const router = useRouter();
   // Layout не перерисовывается при переходах внутри приложения, поэтому счётчик ошибок
@@ -33,7 +35,7 @@ export default function BottomNav({ errorsOpen }: { errorsOpen: number }) {
           return (
             <Link key={href} href={href} className={cn('relative flex flex-col items-center gap-0.5 px-3 py-1 text-[11px]', active ? 'text-brand-600' : 'text-slate-500')}>
               <Icon size={22} strokeWidth={active ? 2.4 : 1.9} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
               {href === '/errors' && errorsOpen > 0 && (
                 <span className="absolute -top-0.5 right-2 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-[18px] text-white">
                   {errorsOpen > 99 ? '99+' : errorsOpen}

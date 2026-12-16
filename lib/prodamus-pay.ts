@@ -6,7 +6,8 @@ import { getPlan, type PlanId } from './plans';
 import { getProfile } from './repo/users';
 import { recordPayment } from './repo/billing';
 import { countRecentPendingOrders, createOrder, getOrder, markOrderPaid } from './repo/prodamus';
-import { notifyAdminPaid, notifyPaid, type AdminPaidInfo } from './bot';
+import { notifyAdminPaid, notifyPaid, notifyReferralReward, type AdminPaidInfo } from './bot';
+import { grantReferralReward, type ReferralReward } from './repo/referrals';
 import { shownAmount, type ShowCurrency } from './currency';
 import { buildPayUrl, formatRub, normalizeFormUrl, parseSumKopecks, verifyPayload } from './prodamus';
 import type { Profile } from './types';
@@ -49,6 +50,7 @@ export async function createProdamusPaymentUrl(user: Profile, opts: { plan: Plan
 
 type Notify = (telegramId: number, until: string) => Promise<void>;
 type NotifyAdmin = (info: AdminPaidInfo) => Promise<void>;
+type NotifyReferral = (r: ReferralReward) => Promise<void>;
 
 /**
  * Обработка серверного уведомления Prodamus: подпись (заголовок Sign), сверка заказа и суммы, выдача доступа.
@@ -60,6 +62,7 @@ export async function processProdamusWebhook(
   cfg: { secrets: string[]; testMode: boolean },
   notify: Notify = notifyPaid,
   adminNotify: NotifyAdmin = notifyAdminPaid,
+  referralNotify: NotifyReferral = notifyReferralReward,
 ): Promise<{ status: number; body: string }> {
   const secrets = cfg.secrets.filter(Boolean);
   if (secrets.length === 0) return { status: 503, body: 'not configured' };
@@ -98,6 +101,15 @@ export async function processProdamusWebhook(
     prodamusId: data.order_id ? String(data.order_id) : null,
   });
   if (r.granted) {
+    // Награда пригласившему: только за боевую оплату и один раз на приглашённого. Сбой не должен ломать платёж.
+    if (!order.is_test) {
+      try {
+        const reward = await grantReferralReward(order.user_id, order.order_id);
+        if (reward) await referralNotify(reward).catch(() => {});
+      } catch (e) {
+        console.error('referral reward failed', e);
+      }
+    }
     const p = await getProfile(order.user_id);
     if (p?.access_until) {
       await notify(p.telegram_id, p.access_until).catch(() => {});

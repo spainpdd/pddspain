@@ -9,13 +9,15 @@ import {
 } from './telegram';
 import { getQuestionOfDay, getQuestionsByIds } from './repo/content';
 import { submitDaily, RuleError } from './repo/progress';
-import { getProfileByTelegramId, getStats, listNotifiable, setNotify, upsertTelegramUser } from './repo/users';
-import { confirmLoginTicket } from './repo/login-tickets';
+import { getProfileByTelegramId, getStats, listNotifiable, setInitialLang, setNotify, upsertTelegramUser } from './repo/users';
+import { confirmLoginTicket, getTicketLang, getTicketRefCode } from './repo/login-tickets';
 import { digestSummary, digestTitle, listDigestPages, listDigestRecipients, logDigest, sentPageIds } from './repo/digest';
 import { choicesOf, type Choice, type Profile } from './types';
 import { isChoice } from './engine';
 import { isLifetimeAccess } from './plans';
 import { claimReminder, listReminderCandidates, markHelpRequested, setReminderResult } from './repo/prodamus';
+import { claimExpiryNotice, listExpiryCandidates, type ExpiryCandidate } from './repo/expiry';
+import { attachReferral, normalizeRefCode, type ReferralReward } from './repo/referrals';
 
 const HELP =
   'Команды:\n🎯 /question — вопрос дня\n📊 /stats — твои результаты\n🔕 /stop — отключить рассылку\n🔔 /start — включить рассылку';
@@ -83,10 +85,16 @@ export async function handleUpdate(update: any, tg: TgCall = callTelegram): Prom
 
     // Вход через бота напрямую (кнопка «Войти через Telegram» на сайте): /start login_<token>
     const payload = text.slice(cmd.length).trim();
+    // Приглашение: https://t.me/<бот>?start=ref_<код> (привязка работает только для нового человека, ещё ничего не купившего)
+    if (payload.startsWith('ref_')) await attachReferral(profile.id, normalizeRefCode(payload.slice(4))).catch(() => false);
     if (payload.startsWith('login_')) {
       const ticketToken = payload.slice('login_'.length);
       const confirmed = await confirmLoginTicket(ticketToken, m.from.id);
       if (confirmed) {
+        // человек пришёл на сайт по приглашению: код лежал в тикете
+        const refCode = await getTicketRefCode(ticketToken).catch(() => null);
+        if (refCode) await attachReferral(profile.id, refCode).catch(() => false);
+        await setInitialLang(profile.id, await getTicketLang(ticketToken).catch(() => null)).catch(() => {});
         await tg('sendMessage', {
           chat_id: chatId,
           parse_mode: 'HTML',
@@ -307,6 +315,76 @@ export async function notifyGift(telegramId: number, until: string, tg: TgCall =
   } catch {
     return false;
   }
+}
+
+/* ───────── напоминания об окончании доступа и награда за приглашение ───────── */
+
+type MsgLang = 'ru' | 'hy' | 'zh';
+const msgLang = (l: string | null | undefined): MsgLang => (l === 'hy' ? 'hy' : l === 'zh' ? 'zh' : 'ru');
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { timeZone: 'Europe/Madrid' });
+
+const EXPIRY_TEXT: Record<'soon' | 'ended', Record<MsgLang, (name: string, date: string) => string>> = {
+  soon: {
+    ru: (n, d) => `${n ? esc(n) + ', ваш' : 'Ваш'} доступ в «DGT Права» заканчивается <b>${d}</b>. Продлите, чтобы подготовка к экзамену не прерывалась: прогресс и ошибки сохранятся.`,
+    hy: (n, d) => `${n ? esc(n) + ', Ձեր' : 'Ձեր'} հասանելիությունը «DGT Права»-ում ավարտվում է <b>${d}</b>։ Երկարացրեք, որպեսզի քննությանը նախապատրաստումը չընդհատվի. առաջընթացը և սխալները կպահպանվեն։`,
+    zh: (n, d) => `${n ? esc(n) + '，您' : '您'}在「DGT Права」的访问权限将于 <b>${d}</b> 到期。续费即可不间断地备考，学习进度和错题都会保留。`,
+  },
+  ended: {
+    ru: (n, d) => `${n ? esc(n) + ', ваш' : 'Ваш'} доступ в «DGT Права» закончился ${d}. Прогресс и ошибки на месте: продлите доступ и продолжайте с того же места.`,
+    hy: (n, d) => `${n ? esc(n) + ', Ձեր' : 'Ձեր'} հասանելիությունը «DGT Права»-ում ավարտվել է ${d}։ Առաջընթացը և սխալները պահպանված են. երկարացրեք հասանելիությունը և շարունակեք նույն տեղից։`,
+    zh: (n, d) => `${n ? esc(n) + '，您' : '您'}在「DGT Права」的访问权限已于 ${d} 到期。学习进度和错题仍然保留，续费后可从上次的位置继续。`,
+  },
+};
+const EXPIRY_BUTTON: Record<MsgLang, string> = { ru: 'Продлить доступ', hy: 'Երկարացնել հասանելիությունը', zh: '续费' };
+
+export function expiryReminderMessage(c: Pick<ExpiryCandidate, 'kind' | 'trans_lang' | 'display_name' | 'access_until'>) {
+  const l = msgLang(c.trans_lang);
+  const text = EXPIRY_TEXT[c.kind][l]((c.display_name ?? '').trim(), fmtDate(c.access_until));
+  // кнопка со ссылкой — только на https (иначе Telegram отклонит всё сообщение)
+  const reply_markup = env.siteUrl.startsWith('https://') ? { inline_keyboard: [[{ text: EXPIRY_BUTTON[l], url: env.siteUrl + '/pay' }]] } : undefined;
+  return { text, reply_markup };
+}
+
+/**
+ * Напоминания об окончании доступа: за 3 дня и через день после. Для каждой даты окончания — по одному сообщению каждого вида.
+ * Запускается из ежедневного крона (/api/cron/daily).
+ */
+export async function sendExpiryReminders(tg: TgCall = callTelegram, delayMs = 40) {
+  const list = await listExpiryCandidates();
+  const res = { candidates: list.length, sent: 0, blocked: 0, failed: 0, skipped: 0 };
+  for (const c of list) {
+    if (!(await claimExpiryNotice(c))) {
+      res.skipped++;
+      continue;
+    }
+    try {
+      const m = expiryReminderMessage(c);
+      await tg('sendMessage', { chat_id: c.telegram_id, parse_mode: 'HTML', text: m.text, ...(m.reply_markup ? { reply_markup: m.reply_markup } : {}) });
+      res.sent++;
+    } catch (e) {
+      if (e instanceof TelegramError && e.blocked) res.blocked++;
+      else res.failed++;
+    }
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return res;
+}
+
+const REWARD_TEXT: Record<MsgLang, (days: number, until: string | null) => string> = {
+  ru: (d, u) => `🎉 Ваш друг оформил подписку по вашему приглашению. ${d > 0 ? `Вам добавлено <b>+${d} дн.</b>${u ? ` Доступ до <b>${fmtDate(u)}</b>.` : ''}` : 'У вас уже безлимитный доступ, спасибо, что делитесь приложением!'}`,
+  hy: (d, u) => `🎉 Ձեր ընկերը Ձեր հրավերով բաժանորդագրություն է ձեռք բերել։ ${d > 0 ? `Ձեզ ավելացվել է <b>+${d} օր</b>։${u ? ` Հասանելիությունը մինչև <b>${fmtDate(u)}</b>։` : ''}` : 'Դուք արդեն ունեք անսահմանափակ հասանելիություն, շնորհակալություն հավելվածը կիսելու համար։'}`,
+  zh: (d, u) => `🎉 您邀请的朋友已购买订阅。${d > 0 ? `已为您增加 <b>${d} 天</b>。${u ? `访问权限有效期至 <b>${fmtDate(u)}</b>。` : ''}` : '您已拥有永久访问权限，感谢您的分享！'}`,
+};
+
+/** Пригласившему: друг купил подписку, вам начислены дни */
+export async function notifyReferralReward(r: ReferralReward, tg: TgCall = callTelegram) {
+  if (!env.botToken) return;
+  await tg('sendMessage', {
+    chat_id: r.referrerTelegramId,
+    parse_mode: 'HTML',
+    text: REWARD_TEXT[msgLang(r.referrerLang)](r.days, r.until),
+    reply_markup: openAppKeyboard('/profile'),
+  }).catch(() => {});
 }
 
 /* ───────── напоминание о неоплаченном заказе ───────── */

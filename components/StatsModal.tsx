@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { X, ChevronRight } from 'lucide-react';
-import { plural } from '@/lib/utils';
+import { useT } from './UiProvider';
 import type { Stats } from '@/lib/repo/users';
 
 export default function StatsModal({ stats, readiness, passedTests, totalTests }: { stats: Stats; readiness: number; passedTests: number; totalTests: number }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   return (
     <>
       <button
@@ -16,7 +17,7 @@ export default function StatsModal({ stats, readiness, passedTests, totalTests }
         className="flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 transition active:scale-[0.98]"
         data-testid="btn-readiness"
       >
-        Готовность к экзамену: {readiness}%
+        {t('Готовность к экзамену')}: {readiness}%
       </button>
 
       {open && (
@@ -26,20 +27,20 @@ export default function StatsModal({ stats, readiness, passedTests, totalTests }
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Ваша статистика</h2>
-              <button onClick={() => setOpen(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Закрыть">
+              <h2 className="text-lg font-bold">{t('Ваша статистика')}</h2>
+              <button onClick={() => setOpen(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100" aria-label={t('Закрыть')}>
                 <X size={20} />
               </button>
             </div>
 
             <div className="card p-5 text-center">
               <div className="text-4xl font-bold">{readiness}%</div>
-              <div className="mt-1 text-sm font-medium text-slate-500">Готовность к экзамену</div>
+              <div className="mt-1 text-sm font-medium text-slate-500">{t('Готовность к экзамену')}</div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
                 <div className="h-full rounded-full bg-brand-500" style={{ width: `${readiness}%` }} />
               </div>
               <p className="mt-3 text-xs text-slate-400">
-                Сдано тестов: {passedTests} из {totalTests} (не более 2 ошибок в тесте)
+                {t('Сдано тестов: {n} из {total} (не более 2 ошибок в тесте)', { n: passedTests, total: totalTests })}
               </p>
             </div>
 
@@ -48,25 +49,25 @@ export default function StatsModal({ stats, readiness, passedTests, totalTests }
               onClick={() => setOpen(false)}
               className="btn btn-primary mt-4 w-full justify-between text-base"
             >
-              История ответов и ошибки <ChevronRight size={18} />
+              {t('История ответов и ошибки')} <ChevronRight size={18} />
             </Link>
 
             <div className="mt-4 grid grid-cols-1 gap-3">
-              <StatCard value={stats.distinct_questions} label="ПРОЙДЕНО ВОПРОСОВ" sub={`${stats.total_answers} ${plural(stats.total_answers, 'ответ', 'ответа', 'ответов')} с повторами · ${stats.total_correct} верных`} big />
+              <StatCard value={stats.distinct_questions} label={t('ПРОЙДЕНО ВОПРОСОВ')} sub={t('{n} {answers} с повторами · {ok} верных', { n: stats.total_answers, answers: t.plural(stats.total_answers, 'ответ|ответа|ответов'), ok: stats.total_correct })} big />
 
               <div className="grid grid-cols-2 gap-3">
-                <StatCard value={`${stats.accuracy_last30}%`} label="ТОЧНОСТЬ" sub="за последние 30 ответов" />
-                <StatCard value={stats.errors_resolved} label="ВЫУЧЕНО" sub={`осталось ${stats.errors_pending} ${plural(stats.errors_pending, 'повторение', 'повторения', 'повторений')}`} />
+                <StatCard value={`${stats.accuracy_last30}%`} label={t('ТОЧНОСТЬ')} sub={t('за последние 30 ответов')} />
+                <StatCard value={stats.errors_resolved} label={t('ВЫУЧЕНО')} sub={t('осталось {n} {reps}', { n: stats.errors_pending, reps: t.plural(stats.errors_pending, 'повторение|повторения|повторений') })} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <StatCard value={`${stats.today_answers}/30`} label="СЕГОДНЯ" sub={`${stats.today_correct} верно`} />
-                <StatCard value={stats.streak_days} label="СЕРИЯ" sub={`${plural(stats.streak_days, 'день', 'дня', 'дней')} подряд`} />
+                <StatCard value={`${stats.today_answers}/30`} label={t('СЕГОДНЯ')} sub={t('{n} верно', { n: stats.today_correct })} />
+                <StatCard value={stats.streak_days} label={t('СЕРИЯ')} sub={t('{days} подряд', { days: t.plural(stats.streak_days, 'день|дня|дней') })} />
               </div>
             </div>
 
             <div className="card mt-3 p-4">
-              <div className="mb-3 text-sm font-semibold">Активность за 14 дней</div>
+              <div className="mb-3 text-sm font-semibold">{t('Активность за 14 дней')}</div>
               <Activity14 days={stats.activity_14} />
             </div>
           </div>
@@ -87,6 +88,7 @@ function StatCard({ value, label, sub, big }: { value: string | number; label: s
 }
 
 function Activity14({ days }: { days: { date: string; count: number }[] }) {
+  const t = useT();
   const max = Math.max(1, ...days.map((d) => d.count));
   const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
   return (
@@ -108,7 +110,7 @@ function Activity14({ days }: { days: { date: string; count: number }[] }) {
       </div>
       <div className="mt-2 flex justify-between text-[10px] text-slate-400">
         <span>{formatShort(days[0]?.date)}</span>
-        <span>сегодня</span>
+        <span>{t('сегодня')}</span>
       </div>
     </div>
   );

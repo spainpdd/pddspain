@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { DGT_BUYER_NOTICE } from '@/lib/legal-notes';
+import { DGT_BUYER_NOTICE_ES, DGT_BUYER_NOTICE_RU } from '@/lib/legal-notes';
+import { useT } from './UiProvider';
 
 export interface PlanView {
   id: string;
@@ -15,6 +16,7 @@ export interface PlanView {
 }
 
 export default function PayForm({ plans, defaultPlan, configured, testMode }: { plans: PlanView[]; defaultPlan: string; configured: boolean; testMode?: boolean }) {
+  const t = useT();
   const [planId, setPlanId] = useState(defaultPlan);
   const plan = plans.find((p) => p.id === planId) ?? plans[0];
   const [consent, setConsent] = useState(false);
@@ -38,16 +40,16 @@ export default function PayForm({ plans, defaultPlan, configured, testMode }: { 
     setBusy(false);
     setErr(
       d.error === 'payments_not_configured'
-        ? 'Оплата пока не подключена. Напишите нам — откроем доступ вручную.'
+        ? t('Оплата пока не подключена. Напишите нам — откроем доступ вручную.')
         : d.error === 'too_many_attempts'
-          ? 'Слишком много попыток. Подождите немного и попробуйте снова.'
-          : 'Не удалось начать оплату. Попробуйте ещё раз.',
+          ? t('Слишком много попыток. Подождите немного и попробуйте снова.')
+          : t('Не удалось начать оплату. Попробуйте ещё раз.'),
     );
   };
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2.5" role="radiogroup" aria-label="Тариф" data-testid="plans">
+      <div className="space-y-2.5" role="radiogroup" aria-label={t('Тариф')} data-testid="plans">
         {plans.map((p) => {
           const on = p.id === plan.id;
           return (
@@ -65,7 +67,7 @@ export default function PayForm({ plans, defaultPlan, configured, testMode }: { 
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-slate-900">{p.title}</span>
-                <span className="block text-xs text-slate-500" data-testid={`perday-${p.id}`}>{p.lifetime ? 'Один платёж, без срока' : `≈ ${p.perDay} в день${p.guarantee ? ' · с гарантией' : ''}`}</span>
+                <span className="block text-xs text-slate-500" data-testid={`perday-${p.id}`}>{p.lifetime ? t('Один платёж, без срока') : `${t('≈ {amount} в день', { amount: p.perDay })}${p.guarantee ? ' · ' + t('с гарантией') : ''}`}</span>
               </span>
               <span className="text-lg font-bold text-slate-900">{p.price}</span>
             </button>
@@ -73,29 +75,29 @@ export default function PayForm({ plans, defaultPlan, configured, testMode }: { 
         })}
       </div>
       {plan.note && <p className="text-[11px] leading-relaxed text-slate-500" data-testid="charge-note">{plan.note}</p>}
-      {testMode && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-700">Тестовый режим оплаты: деньги не списываются.</p>}
+      {testMode && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-700">{t('Тестовый режим оплаты: деньги не списываются.')}</p>}
       <label className="flex items-start gap-3 text-left text-xs leading-relaxed text-slate-400">
         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="consent" />
         <span>
-          Я принимаю условия{' '}
-          <a href="/legal/offer" target="_blank" className="underline">публичной оферты</a>
-          {' '}и согласен(на) на немедленное предоставление доступа к сервису после оплаты.
+          {t('Я принимаю условия')}{' '}
+          <a href="/legal/offer" target="_blank" className="underline">{t('публичной оферты')}</a>
+          {' '}{t('и согласен(на) на немедленное предоставление доступа к сервису после оплаты.')}
         </span>
       </label>
       <label className="flex items-start gap-3 text-left text-xs leading-relaxed text-slate-400">
         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} data-testid="privacy-consent" />
         <span>
-          Я ознакомлен(а) с{' '}
-          <a href="/legal/privacy" target="_blank" className="underline">политикой конфиденциальности</a>
-          {' '}и даю{' '}
-          <a href="/legal/consent" target="_blank" className="underline">согласие на обработку персональных данных</a>.
+          {t('Я ознакомлен(а) с')}{' '}
+          <a href="/legal/privacy" target="_blank" className="underline">{t('политикой конфиденциальности')}</a>
+          {' '}{t('и даю')}{' '}
+          <a href="/legal/consent" target="_blank" className="underline">{t('согласие на обработку персональных данных')}</a>.
         </span>
       </label>
-      <p className="text-[11px] leading-relaxed text-slate-500" data-testid="dgt-notice">{DGT_BUYER_NOTICE}</p>
+      <p className="text-[11px] leading-relaxed text-slate-500" data-testid="dgt-notice">{t(DGT_BUYER_NOTICE_RU)} / {DGT_BUYER_NOTICE_ES}</p>
       <button className="btn btn-primary w-full text-lg" disabled={!consent || !privacy || busy || !configured} onClick={pay} data-testid="pay-btn">
-        {busy ? 'Переходим к оплате…' : `Оплатить ${plan.price}`}
+        {busy ? t('Переходим к оплате…') : t('Оплатить {price}', { price: plan.price })}
       </button>
-      {!configured && <p className="text-xs text-amber-600">Оплата ещё не настроена.</p>}
+      {!configured && <p className="text-xs text-amber-600">{t('Оплата ещё не настроена.')}</p>}
       {err && <p className="text-sm text-red-600">{err}</p>}
     </div>
   );

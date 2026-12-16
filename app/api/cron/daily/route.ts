@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/env';
-import { sendDailyBroadcast, sendPaymentReminders } from '@/lib/bot';
+import { sendDailyBroadcast, sendExpiryReminders, sendPaymentReminders } from '@/lib/bot';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -19,5 +19,12 @@ export async function GET(req: Request) {
     console.error('payment reminders failed', e);
     reminders = { error: 'failed' };
   }
-  return NextResponse.json({ ...(await sendDailyBroadcast()), payment_reminders: reminders });
+  let expiry: unknown = null;
+  try {
+    expiry = await sendExpiryReminders();
+  } catch (e) {
+    console.error('expiry reminders failed', e);
+    expiry = { error: 'failed' };
+  }
+  return NextResponse.json({ ...(await sendDailyBroadcast()), payment_reminders: reminders, expiry_reminders: expiry });
 }

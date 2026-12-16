@@ -6,6 +6,7 @@
  * (армянский → драмы, иначе евро).
  */
 import type { Pricing } from './repo/config';
+import type { UiT } from './ui-i18n';
 
 export type ShowCurrency = 'EUR' | 'RUB' | 'AMD';
 
@@ -35,7 +36,11 @@ export function shownAmount(p: Pricing, cur: ShowCurrency): number {
 }
 
 /** Пояснение про рубли для тех, кому показана не рублёвая цена; для рублей — null */
-export function chargeNote(p: Pricing, cur: ShowCurrency): string | null {
+export const CHARGE_NOTE_KEY = 'Платёж проходит в рублях: будет списано {rub} ₽. Ваш банк пересчитает их в валюту карты по своему курсу, поэтому итоговая сумма может немного отличаться от указанной.';
+
+export function chargeNote(p: Pricing, cur: ShowCurrency, t?: UiT): string | null {
   if (cur === 'RUB') return null;
-  return `Платёж проходит в рублях: будет списано ${p.rub.toLocaleString('ru-RU')} ₽. Ваш банк пересчитает их в валюту карты по своему курсу, поэтому итоговая сумма может немного отличаться от указанной.`;
+  const key = CHARGE_NOTE_KEY;
+  const amount = p.rub.toLocaleString('ru-RU');
+  return t ? t(key, { rub: amount }) : key.replace('{rub}', amount);
 }

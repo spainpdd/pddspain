@@ -17,14 +17,28 @@ export interface LoginTicket {
 }
 
 /** Создаёт новый тикет и возвращает его токен (URL-safe, годится для /start-payload Telegram: [A-Za-z0-9_-], ≤64 симв.) */
-export async function createLoginTicket(): Promise<string> {
+export async function createLoginTicket(refCode: string | null = null, lang: string | null = null): Promise<string> {
   const token = crypto.randomBytes(16).toString('base64url');
   const db = await getDb();
   await db.query(
-    `insert into login_tickets (token, expires_at) values ($1, now() + ($2 || ' seconds')::interval)`,
-    [token, LOGIN_TICKET_TTL_SEC],
+    `insert into login_tickets (token, expires_at, ref_code, lang) values ($1, now() + ($2 || ' seconds')::interval, $3, $4)`,
+    [token, LOGIN_TICKET_TTL_SEC, refCode, lang],
   );
   return token;
+}
+
+/** Язык лендинга, с которого человек начал вход */
+export async function getTicketLang(token: string): Promise<string | null> {
+  const db = await getDb();
+  const r = await db.query<{ lang: string | null }>('select lang from login_tickets where token = $1', [token]);
+  return r[0]?.lang ?? null;
+}
+
+/** Реферальный код, с которым создан тикет (человек пришёл по приглашению) */
+export async function getTicketRefCode(token: string): Promise<string | null> {
+  const db = await getDb();
+  const r = await db.query<{ ref_code: string | null }>('select ref_code from login_tickets where token = $1', [token]);
+  return r[0]?.ref_code ?? null;
 }
 
 /** Вызывается ботом при /start login_<token>. Возвращает true, если тикет найден, ещё не подтверждён и не истёк. */

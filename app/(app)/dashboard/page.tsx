@@ -9,12 +9,14 @@ import { getDisplayCurrency } from '@/lib/site-currency';
 import { TEST_COUNT, FIRST_DAY_FREE_TESTS, FREE_TEST_POOL, currentTest, canOpenTest, canOpenCheckpoint, readinessPercent } from '@/lib/engine';
 import InstallHint from '@/components/InstallHint';
 import StatsModal from '@/components/StatsModal';
-import { formatDate, formatPrice, plural } from '@/lib/utils';
+import { formatDate, formatPrice } from '@/lib/utils';
+import { makeT, uiLangOf } from '@/lib/ui-i18n';
 
 export const metadata = { title: 'Главная' };
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  const t = makeT(uiLangOf(user.trans_lang));
   const [stats, course, acc, pricing] = await Promise.all([getStats(user.id), getCourse(user.id), accessInfo(user), getPlanPrices()]);
   const tests = course.tests;
   const passed = tests.filter((t) => t.status === 'passed').length;
@@ -25,18 +27,18 @@ export default async function DashboardPage() {
   const check = course.checkpoints.find((c) => c.status === 'available');
   const readiness = readinessPercent(passed, total);
   const priceCur = getDisplayCurrency(user.trans_lang);
-  const priceText = `от ${formatPrice(pricing.week, priceCur)}`;
-  const perDayText = `≈ ${perDayAmount(pricing.d100, PLANS[2].days, priceCur)} в день при выборе 100 дней`;
+  const priceText = t('от {price}', { price: formatPrice(pricing.week, priceCur) });
+  const perDayText = t('≈ {amount} в день при выборе 100 дней', { amount: perDayAmount(pricing.d100, PLANS[2].days, priceCur) });
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Привет, {user.display_name?.split(' ')[0] ?? 'друг'}</h1>
+          <h1 className="text-2xl font-bold">{t('Привет, {name}', { name: user.display_name?.split(' ')[0] ?? t('друг') })}</h1>
           <p className="text-sm text-slate-400">
             {stats.today_answers
-              ? `Сегодня: ${stats.today_answers} ${plural(stats.today_answers, 'ответ', 'ответа', 'ответов')}, верно ${stats.today_correct}`
-              : 'Сегодня ещё не занимались'}
+              ? t('Сегодня: {n} {answers}, верно {ok}', { n: stats.today_answers, answers: t.plural(stats.today_answers, 'ответ|ответа|ответов'), ok: stats.today_correct })
+              : t('Сегодня ещё не занимались')}
           </p>
         </div>
       </div>
@@ -46,14 +48,14 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat value={stats.total_answers} label="Всего ответов" tone="text-brand-400" testid="stat-answers" />
-        <Stat value={`${stats.accuracy}%`} label="Точность" tone="text-green-600" />
-        <Stat value={`${passed}/${total}`} label="Тестов сдано" tone="text-amber-600" />
+        <Stat value={stats.total_answers} label={t('Всего ответов')} tone="text-brand-400" testid="stat-answers" />
+        <Stat value={`${stats.accuracy}%`} label={t('Точность')} tone="text-green-600" />
+        <Stat value={`${passed}/${total}`} label={t('Тестов сдано')} tone="text-amber-600" />
       </div>
 
       <div className="mt-6">
         <div className="mb-2 flex justify-between text-xs text-slate-400">
-          <span>Прогресс</span>
+          <span>{t('Прогресс')}</span>
           <span>{readiness}%</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-slate-100">
@@ -63,35 +65,35 @@ export default async function DashboardPage() {
 
       <div className="mt-6 space-y-3">
         {tests.length === 0 ? (
-          <div className="card p-5 text-sm text-slate-400">Тесты ещё не добавлены. Загляните позже.</div>
+          <div className="card p-5 text-sm text-slate-400">{t('Тесты ещё не добавлены. Загляните позже.')}</div>
         ) : check && !cur ? (
           canOpenCheckpoint(check.milestone, acc.paid) ? (
             <Link href={`/test/check/${check.milestone}`} className="btn btn-primary w-full text-lg" data-testid="cta-check">
-              {check.kind === 'final' ? 'Финальная проверка' : 'Пройти проверку'} <ArrowRight size={20} />
+              {check.kind === 'final' ? t('Финальная проверка') : t('Пройти проверку')} <ArrowRight size={20} />
             </Link>
           ) : (
             <Link href="/pay" className="btn btn-primary w-full text-lg">
-              <Lock size={18} /> Открыть все тесты
+              <Lock size={18} /> {t('Открыть все тесты')}
             </Link>
           )
         ) : cur ? (
           curAllowed ? (
             <Link href={`/test/${cur.category}/${cur.number}`} className="btn btn-primary w-full text-lg" data-testid="cta-continue">
-              {passed ? `Продолжить: тест ${cur.display}` : `Начать: тест ${cur.display}`} <ArrowRight size={20} />
+              {passed ? t('Продолжить: тест {n}', { n: cur.display }) : t('Начать: тест {n}', { n: cur.display })} <ArrowRight size={20} />
             </Link>
           ) : (
             <Link href="/pay" className="btn btn-primary w-full text-lg">
-              <Lock size={18} /> Открыть все тесты
+              <Lock size={18} /> {t('Открыть все тесты')}
             </Link>
           )
         ) : (
-          <div className="card p-5 text-center text-green-600">Все доступные тесты сданы 🎉</div>
+          <div className="card p-5 text-center text-green-600">{t('Все доступные тесты сданы')} 🎉</div>
         )}
 
         <Link href="/errors" className="card flex items-center justify-between p-4 hover:bg-ink-800" data-testid="link-errors">
           <div>
-            <div className="font-medium">Раздел ошибок</div>
-            <div className="text-xs text-slate-400">По 5 вопросов, в которых вы ошибались</div>
+            <div className="font-medium">{t('Раздел ошибок')}</div>
+            <div className="text-xs text-slate-400">{t('По 5 вопросов, в которых вы ошибались')}</div>
           </div>
           <span className={stats.errors_pending ? 'rounded-full bg-red-500/15 px-3 py-1 text-sm font-semibold text-red-700' : 'text-sm text-slate-500'} data-testid="errors-pending">
             {stats.errors_pending}
@@ -101,16 +103,16 @@ export default async function DashboardPage() {
 
       <div className="card mt-6 p-4 text-sm">
         {acc.isAdmin && !acc.subscribed ? (
-          <p className="text-slate-700">Администратор: все тесты открыты без ограничений.</p>
+          <p className="text-slate-700">{t('Администратор: все тесты открыты без ограничений.')}</p>
         ) : acc.paid ? (
           <p className="text-slate-700">
             {isLifetimeAccess(user.access_until) ? (
-              <>Доступ открыт <b>навсегда</b></>
+              <>{t('Доступ открыт')} <b>{t('навсегда')}</b></>
             ) : (
               <>
-                Доступ открыт до <b>{formatDate(user.access_until)}</b>{' '}
+                {t('Доступ открыт до')} <b>{formatDate(user.access_until)}</b>{' '}
                 <span className="text-slate-500">
-                  (осталось {acc.daysLeft} {plural(acc.daysLeft, 'день', 'дня', 'дней')})
+                  ({t('осталось {n} {days}', { n: acc.daysLeft, days: t.plural(acc.daysLeft, 'день|дня|дней') })})
                 </span>
               </>
             )}
@@ -119,12 +121,12 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between gap-3">
             <p className="text-slate-400">
               {acc.freeFirstDay
-                ? `Бесплатно: ${FIRST_DAY_FREE_TESTS} теста в первый день, дальше по одному в день (из первых ${FREE_TEST_POOL}).`
-                : `Бесплатно: 1 тест в день (из первых ${FREE_TEST_POOL}).`}{' '}
-              Полный доступ — {priceText} ({perDayText}).
+                ? t('Бесплатно: {n} теста в первый день, дальше по одному в день (из первых {pool}).', { n: FIRST_DAY_FREE_TESTS, pool: FREE_TEST_POOL })
+                : t('Бесплатно: 1 тест в день (из первых {pool}).', { pool: FREE_TEST_POOL })}{' '}
+              {t('Полный доступ')} — {priceText} ({perDayText}).
             </p>
             <Link href="/pay" className="btn btn-primary btn-sm shrink-0">
-              Открыть
+              {t('Открыть')}
             </Link>
           </div>
         )}

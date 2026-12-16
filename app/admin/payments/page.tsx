@@ -2,17 +2,19 @@ import Link from 'next/link';
 import { listPayments, paymentsOverview, PAYMENT_FILTERS } from '@/lib/repo/admin-stats';
 import { formatDateTime, formatMoneyCode, formatRub, qs } from '@/lib/admin-format';
 import { Badge, Bars, Empty, Pager, Stat, UserLink } from '@/components/admin/ui';
+import RefundButton from '@/components/admin/RefundButton';
 
 export const dynamic = 'force-dynamic';
 
-const LABELS: Record<string, string> = { all: 'Все', live: 'Боевые оплаченные', test: 'Тестовые', pending: 'Ждут оплаты', help: 'Просят помощь' };
+const LABELS: Record<string, string> = { all: 'Все', live: 'Боевые оплаченные', test: 'Тестовые', pending: 'Ждут оплаты', help: 'Просят помощь', refunded: 'Возвраты' };
 
-export default async function AdminPayments({ searchParams }: { searchParams: { filter?: string; page?: string; user?: string } }) {
+export default async function AdminPayments({ searchParams }: { searchParams: { filter?: string; page?: string; user?: string; q?: string } }) {
   const filter = (PAYMENT_FILTERS as readonly string[]).includes(searchParams.filter ?? '') ? searchParams.filter! : 'all';
   const page = Math.max(1, Number(searchParams.page) || 1);
   const user = searchParams.user;
-  const [o, list] = await Promise.all([paymentsOverview(), listPayments({ filter, page, user })]);
-  const base = { filter: filter === 'all' ? '' : filter, user };
+  const q = (searchParams.q ?? '').trim().slice(0, 80);
+  const [o, list] = await Promise.all([paymentsOverview(), listPayments({ filter, page, user, q })]);
+  const base = { filter: filter === 'all' ? '' : filter, user, q: q || undefined };
 
   return (
     <div className="space-y-6">
@@ -39,6 +41,13 @@ export default async function AdminPayments({ searchParams }: { searchParams: { 
         <Bars label="Выручка по месяцам (12 месяцев)" data={o.monthly.map((d) => ({ label: d.m, value: d.sum }))} format={formatRub} />
       </div>
 
+      <form action="/admin/payments" method="get" className="flex flex-wrap items-center gap-2" role="search">
+        {filter !== 'all' && <input type="hidden" name="filter" value={filter} />}
+        <input name="q" defaultValue={q} className="input w-72 text-sm" placeholder="Номер заказа, имя, @username или Telegram ID" data-testid="payments-search" />
+        <button className="btn btn-primary btn-sm">Найти</button>
+        {q && <Link href={`/admin/payments${qs({ filter: base.filter })}`} className="btn btn-ghost btn-sm">Сбросить</Link>}
+      </form>
+
       <nav className="flex flex-wrap gap-1.5" aria-label="Фильтры платежей">
         {PAYMENT_FILTERS.map((f) => (
           <Link key={f} href={`/admin/payments${qs({ ...base, filter: f === 'all' ? '' : f })}`}
@@ -59,7 +68,9 @@ export default async function AdminPayments({ searchParams }: { searchParams: { 
                 <td className="p-3"><UserLink id={p.user_id} name={p.user_name} username={p.telegram_username} /></td>
                 <td className="p-3 font-medium">{formatMoneyCode(p.amount, p.currency)}{p.fee ? <span className="block text-xs font-normal text-slate-400">комиссия {formatMoneyCode(p.fee, p.currency)}</span> : null}</td>
                 <td className="p-3 text-slate-500">{p.shown_currency && p.shown_amount != null && p.shown_currency !== p.currency ? formatMoneyCode(p.shown_amount, p.shown_currency) : '—'}</td>
-                <td className="p-3">{p.status === 'paid' ? <Badge tone="green">оплачен</Badge> : <Badge>ждёт оплаты</Badge>}
+                <td className="p-3">{p.refunded_at ? <Badge tone="red">возврат</Badge> : p.status === 'paid' ? <Badge tone="green">оплачен</Badge> : <Badge>ждёт оплаты</Badge>}
+                  {p.refunded_at && <div className="mt-1 text-[11px] text-slate-400" title={formatDateTime(p.refunded_at)}>{p.refund_days_removed ? `дни сняты: ${p.refund_days_removed >= 36500 ? 'навсегда' : p.refund_days_removed}` : 'дни не снимали'}</div>}
+                  {p.src === 'prodamus' && p.status === 'paid' && !p.refunded_at && <RefundButton orderId={p.ref} days={p.days_granted ?? 0} />}
                   {p.status !== 'paid' && p.reminder_result === 'sent' && <div className="mt-1 text-[11px] text-slate-400" title={formatDateTime(p.reminder_sent_at)}>напоминание отправлено</div>}
                   {p.status !== 'paid' && p.reminder_result === 'blocked' && <div className="mt-1 text-[11px] text-slate-400">напоминание не доставлено (бот заблокирован или чата нет)</div>}
                   {p.help_requested_at && <div className="mt-1"><Badge tone="amber">просит помощь</Badge></div>}</td>

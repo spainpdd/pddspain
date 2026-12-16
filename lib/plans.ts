@@ -21,6 +21,13 @@ export interface Plan {
   lifetime?: boolean;
 }
 
+export const PAY_FEATURES = [
+  'Все тесты и раздел ошибок по 5 вопросов',
+  'ES / EN с переводом на русский, армянский и китайский в один тап',
+  'Пояснение по правилам после каждого ответа',
+  'Гарантия на тарифе «100 дней»: не сдали с первого раза — доступ продлевается на 30 дней',
+] as const;
+
 export const PLANS: readonly Plan[] = [
   { id: 'week', days: 7, title: '7 дней', guarantee: false },
   { id: 'm2', days: 60, title: '2 месяца', guarantee: false },

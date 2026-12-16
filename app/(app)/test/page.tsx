@@ -3,7 +3,7 @@ import { Lock, Check, Target, Trophy, ChevronRight } from 'lucide-react';
 import { accessInfo, requireUser } from '@/lib/auth';
 import { getCourse } from '@/lib/repo/content';
 import { canOpenCheckpoint, canOpenTest, CHECK_MINUTES, errorTone, FIRST_DAY_FREE_TESTS, MAX_ERRORS, type CheckpointInfo, type ErrorTone } from '@/lib/engine';
-import { plural } from '@/lib/utils';
+import { makeT, uiLangOf, type UiT } from '@/lib/ui-i18n';
 import { cn } from '@/lib/utils';
 
 export const metadata = { title: 'Тесты' };
@@ -26,6 +26,7 @@ function Legend({ cls, text }: { cls: string; text: string }) {
 
 export default async function TestsListPage() {
   const user = await requireUser();
+  const tr = makeT(uiLangOf(user.trans_lang));
   const [{ tests: list, checkpoints }, acc] = await Promise.all([getCourse(user.id), accessInfo(user)]);
   // один курс: сначала тесты официального набора, затем остальные; нумерация сквозная.
   // После каждых 10 тестов (и в конце) — широкая плитка проверки.
@@ -33,23 +34,23 @@ export default async function TestsListPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Тесты</h1>
+      <h1 className="text-2xl font-bold">{tr('Тесты')}</h1>
 
       {!acc.paid && (
         <div className="card mt-3 p-3.5 text-sm text-slate-600" data-testid="free-banner">
           {acc.freeFirstDay
             ? acc.freeLeft > 0
-              ? `Первый день: доступно ${acc.freeLeft} из ${FIRST_DAY_FREE_TESTS} бесплатных тестов. Дальше — по одному в день.`
-              : `Сегодня вы прошли ${FIRST_DAY_FREE_TESTS} бесплатных теста. Следующий откроется завтра, дальше — по одному в день.`
-            : 'Доступен 1 бесплатный тест в день. Следующий откроется завтра.'}{' '}
+              ? tr('Первый день: доступно {left} из {n} бесплатных тестов. Дальше — по одному в день.', { left: acc.freeLeft, n: FIRST_DAY_FREE_TESTS })
+              : tr('Сегодня вы прошли {n} бесплатных теста. Следующий откроется завтра, дальше — по одному в день.', { n: FIRST_DAY_FREE_TESTS })
+            : tr('Доступен 1 бесплатный тест в день. Следующий откроется завтра.')}{' '}
           <Link href="/pay" className="font-medium text-brand-600 underline">
-            Открыть все тесты без ограничений
+            {tr('Открыть все тесты без ограничений')}
           </Link>
         </div>
       )}
 
       <div className="mb-8 mt-5">
-        {list.length === 0 && <div className="card p-5 text-sm text-slate-400">Тесты ещё не добавлены.</div>}
+        {list.length === 0 && <div className="card p-5 text-sm text-slate-400">{tr('Тесты ещё не добавлены.')}</div>}
 
         <div className="grid grid-cols-5 gap-2.5" data-testid="test-grid">
           {list.map((t) => {
@@ -90,22 +91,22 @@ export default async function TestsListPage() {
               </div>
             );
             const cp = checkAfter.get(t.display);
-            return cp ? [tile, <CheckTile key={`check-${cp.milestone}`} cp={cp} open={canOpenCheckpoint(cp.milestone, acc.paid)} />] : tile;
+            return cp ? [tile, <CheckTile key={`check-${cp.milestone}`} cp={cp} open={canOpenCheckpoint(cp.milestone, acc.paid)} tr={tr} />] : tile;
           })}
         </div>
 
         {list.length > 0 && (
           <div className="mt-8" data-testid="tone-legend">
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-              <Legend cls="bg-green-500" text="0 ошибок" />
+              <Legend cls="bg-green-500" text={tr('0 ошибок')} />
               <Legend cls="bg-yellow-400" text="1" />
               <Legend cls="bg-orange-500" text="2" />
-              <Legend cls="bg-red-500" text="3+ (не сдан)" />
+              <Legend cls="bg-red-500" text={tr('3+ (не сдан)')} />
             </div>
             <p className="mt-2 text-center text-xs text-slate-500">
-              После каждых 10 тестов — проверка из случайных пройденных тестов: следующий тест откроется после неё.
+              {tr('После каждых 10 тестов — проверка из случайных пройденных тестов: следующий тест откроется после неё.')}
             </p>
-            <p className="mt-2 text-center text-xs text-slate-500">Цифра в плитке — лучший результат (ошибок).</p>
+            <p className="mt-2 text-center text-xs text-slate-500">{tr('Цифра в плитке — лучший результат (ошибок).')}</p>
           </div>
         )}
       </div>
@@ -114,7 +115,7 @@ export default async function TestsListPage() {
 }
 
 /** Широкая плитка проверки («закрепление» после каждых 10 тестов, «финал» в конце курса) */
-function CheckTile({ cp, open }: { cp: CheckpointInfo; open: boolean }) {
+function CheckTile({ cp, open, tr }: { cp: CheckpointInfo; open: boolean; tr: UiT }) {
   const final = cp.kind === 'final';
   const passed = cp.status === 'passed';
   const locked = cp.status === 'locked';
@@ -130,9 +131,9 @@ function CheckTile({ cp, open }: { cp: CheckpointInfo; open: boolean }) {
     <>
       <Icon size={22} className="shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="font-semibold leading-tight">{final ? 'Финальная проверка' : 'Закрепление'}</div>
+        <div className="font-semibold leading-tight">{final ? tr('Финальная проверка') : tr('Закрепление')}</div>
         <div className="mt-0.5 text-xs opacity-80">
-          {cp.tests} {plural(cp.tests, 'тест', 'теста', 'тестов')} подряд · по {CHECK_MINUTES} мин · до {MAX_ERRORS} ошибок
+          {tr('{n} {tests} подряд · по {min} мин · до {max} ошибок', { n: cp.tests, tests: tr.plural(cp.tests, 'тест|теста|тестов'), min: CHECK_MINUTES, max: MAX_ERRORS })}
         </div>
       </div>
       {passed ? <Check size={20} strokeWidth={3} /> : locked || !open ? <Lock size={16} /> : <ChevronRight size={20} />}

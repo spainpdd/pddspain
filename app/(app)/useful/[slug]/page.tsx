@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
 import { getPublicPage } from '@/lib/repo/useful';
 import Blocks from '@/components/useful/Blocks';
+import { makeT, uiLangOf } from '@/lib/ui-i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,13 +12,14 @@ export const metadata = { title: 'Полезно' };
 
 export default async function UsefulArticlePage({ params }: { params: { slug: string } }) {
   const user = await requireUser();
+  const t = makeT(uiLangOf(user.trans_lang));
   const page = await getPublicPage(params.slug, user.trans_lang === 'hy' ? 'hy' : 'ru');
   if (!page) notFound();
 
   return (
     <article>
       <Link href="/useful" className="-ml-1 inline-flex items-center gap-1 rounded-lg px-1 py-1 text-sm text-slate-500 hover:text-slate-800">
-        <ArrowLeft size={16} /> Полезно
+        <ArrowLeft size={16} /> {t('Полезно')}
       </Link>
       <header className="mt-2">
         {page.section && <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{page.section}</div>}

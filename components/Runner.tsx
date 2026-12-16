@@ -11,6 +11,7 @@ import { CHOICES, choicesOf } from '@/lib/types';
 import { DGT_SITE, DGT_SOURCE_NAME } from '@/lib/legal-notes';
 import { MAX_ERRORS } from '@/lib/engine';
 import ReportButton from './ReportButton';
+import { useT } from './UiProvider';
 import { cn, pick } from '@/lib/utils';
 
 export interface LangState {
@@ -77,6 +78,7 @@ export function clearSaved(key: string | undefined) {
 }
 
 export default function Runner({ questions, lang, onLang, onFinish, onExit, countErrors, label, persistKey, finishLabel, blind, deadlineAt, onTimeUp, freeNav }: Props) {
+  const t = useT();
   const ids = useMemo(() => questions.map((q) => q.id), [questions]);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [idx, setIdx] = useState(0);
@@ -184,7 +186,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
       {/* верхняя панель */}
       <div className="pt-safe px-4">
         <div className="mx-auto flex max-w-lg items-center gap-3 pb-2">
-          <button onClick={onExit} aria-label="Выйти" className="-ml-1 rounded-full p-1.5 text-slate-400 hover:text-slate-900">
+          <button onClick={onExit} aria-label={t('Выйти')} className="-ml-1 rounded-full p-1.5 text-slate-400 hover:text-slate-900">
             <X size={22} />
           </button>
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
@@ -195,7 +197,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
               value={idx}
               onChange={(e) => setIdx(Number(e.target.value))}
               className="rounded-lg bg-slate-100 px-1.5 py-1 text-xs tabular-nums text-slate-600"
-              aria-label="Перейти к вопросу"
+              aria-label={t('Перейти к вопросу')}
               data-testid="jump"
             >
               {questions.map((x, i) => (
@@ -246,7 +248,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
             )}
             {countErrors && !blind && (
               <span className={cn('rounded-full px-2 py-1 font-semibold', wrongSoFar > MAX_ERRORS ? 'bg-red-500/15 text-red-700' : wrongSoFar ? 'bg-amber-500/15 text-amber-700' : 'bg-slate-100 text-slate-500')} data-testid="err-chip">
-                Ошибок: {wrongSoFar}
+                {t('Ошибок: {n}', { n: wrongSoFar })}
               </span>
             )}
           </div>
@@ -266,7 +268,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
           <div className="rise">
             <p className="text-question font-medium" data-testid="q-text">{study?.text}</p>
             {tr && <p className="mt-2 text-[0.95rem] leading-relaxed text-brand-600" data-testid="q-text-tr">{tr.text}</p>}
-            {missingTr && <p className="mt-2 text-xs text-slate-500">Перевода на {trans.toUpperCase()} пока нет — показан оригинал.</p>}
+            {missingTr && <p className="mt-2 text-xs text-slate-500">{t('Перевода на {lang} пока нет — показан оригинал.', { lang: trans.toUpperCase() })}</p>}
           </div>
 
           <div className="mt-5 space-y-2.5">
@@ -312,7 +314,7 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
             <p className="mt-4 text-[11px] leading-snug text-slate-500" data-testid="source-dgt">
               Fuente: {DGT_SOURCE_NAME} ·{' '}
               <a href={DGT_SITE} target="_blank" rel="noopener noreferrer" className="underline">sede.dgt.gob.es</a>
-              . Перевод неофициальный.
+              . {t('Перевод неофициальный.')}
             </p>
           )}
 
@@ -320,12 +322,12 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
           {chosen && !blind && (
             <div ref={explRef} className="rise mt-5 rounded-2xl border border-slate-200 bg-ink-800 p-4" data-testid="explanation">
               <p className={cn('mb-1.5 text-sm font-semibold', chosen === q.correct ? 'text-green-600' : 'text-red-600')}>
-                {chosen === q.correct ? 'Верно' : `Неверно · правильный ответ ${q.correct.toUpperCase()}`}
+                {chosen === q.correct ? t('Верно') : t('Неверно · правильный ответ {c}', { c: q.correct.toUpperCase() })}
               </p>
               {study?.explanation ? (
                 <p className="text-sm leading-relaxed text-slate-700">{study.explanation}</p>
               ) : (
-                !tr?.explanation && <p className="text-sm text-slate-500">Для этого вопроса пояснение пока не добавлено.</p>
+                !tr?.explanation && <p className="text-sm text-slate-500">{t('Для этого вопроса пояснение пока не добавлено.')}</p>
               )}
               {tr?.explanation && <p className="mt-2 text-sm leading-relaxed text-brand-600" data-testid="explanation-tr">{tr.explanation}</p>}
             </div>
@@ -338,12 +340,12 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
       <div className="border-t border-slate-200 bg-ink/95 px-4 pb-safe pt-3 backdrop-blur">
         <div className="mx-auto flex max-w-lg gap-2">
           {freeNav && (
-            <button className="btn btn-ghost" disabled={idx === 0} onClick={prev} data-testid="prev" aria-label="Предыдущий вопрос">
-              ← Назад
+            <button className="btn btn-ghost" disabled={idx === 0} onClick={prev} data-testid="prev" aria-label={t('Предыдущий вопрос')}>
+              ← {t('Назад')}
             </button>
           )}
           <button className="btn btn-primary flex-1" disabled={freeNav && !last ? false : !chosen} onClick={next} data-testid="next">
-            {last ? finishLabel ?? 'Завершить' : 'Далее'}
+            {last ? finishLabel ?? t('Завершить') : t('Далее')}
           </button>
         </div>
       </div>

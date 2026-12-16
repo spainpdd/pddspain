@@ -11,25 +11,28 @@ const PAYMENTS_CTE = `
            i.sum_rub::float8 as amount, 'RUB'::text as currency,
            i.shown_currency, i.shown_amount::float8 as shown_amount, null::float8 as fee, i.payment_method,
            i.created_at, i.paid_at, p.days_granted,
-           i.reminder_sent_at, i.reminder_result, i.help_requested_at
+           i.reminder_sent_at, i.reminder_result, i.help_requested_at,
+           i.refunded_at, i.refund_days_removed, i.plan
       from prodamus_orders i left join payments p on p.stripe_session_id = 'pd:' || i.order_id::text
     union all
     select 'stripe', p.stripe_session_id, p.user_id, 'paid', false,
            (p.amount_cents / 100.0)::float8, upper(p.currency), null, null, null, null,
            p.created_at, p.created_at, p.days_granted,
-           null::timestamptz, null::text, null::timestamptz
+           null::timestamptz, null::text, null::timestamptz,
+           null::timestamptz, null::int, null::text
       from payments p where p.stripe_session_id not like 'pd:%'
   )`;
 
-export const PAYMENT_FILTERS = ['all', 'live', 'test', 'pending', 'help'] as const;
+export const PAYMENT_FILTERS = ['all', 'live', 'test', 'pending', 'help', 'refunded'] as const;
 export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
 
 const PAY_FILTER_SQL: Record<PaymentFilter, string> = {
   all: 'true',
-  live: `x.status = 'paid' and not x.is_test`,
+  live: `x.status = 'paid' and not x.is_test and x.refunded_at is null`,
   test: 'x.is_test',
   pending: `x.status = 'pending'`,
   help: `x.status = 'pending' and x.help_requested_at is not null`,
+  refunded: `x.refunded_at is not null`,
 };
 
 export interface PaymentRow {
@@ -52,9 +55,12 @@ export interface PaymentRow {
   reminder_sent_at: string | null;
   reminder_result: string | null;
   help_requested_at: string | null;
+  refunded_at: string | null;
+  refund_days_removed: number | null;
+  plan: string | null;
 }
 
-export async function listPayments(o: { filter?: string; page?: number; perPage?: number; user?: string } = {}) {
+export async function listPayments(o: { filter?: string; page?: number; perPage?: number; user?: string; q?: string } = {}) {
   const db = await getDb();
   const filter = (PAYMENT_FILTERS as readonly string[]).includes(o.filter ?? '') ? (o.filter as PaymentFilter) : 'all';
   const perPage = Math.min(Math.max(o.perPage ?? 50, 1), 500);
@@ -65,7 +71,16 @@ export async function listPayments(o: { filter?: string; page?: number; perPage?
     params.push(o.user);
     w += ` and x.user_id = $${params.length}`;
   }
-  const total = (await db.query<{ n: number }>(`with ${PAYMENTS_CTE} select count(*)::int as n from x where ${w}`, params))[0].n;
+  // поиск: номер заказа Prodamus (только цифры) или имя / @username / Telegram ID
+  const q = (o.q ?? '').trim().slice(0, 80);
+  if (q) {
+    params.push(q.replace(/^@/, ''));
+    const n = params.length;
+    w += /^\d+$/.test(q)
+      ? ` and (x.ref = $${n} or u.telegram_id::text = $${n})`
+      : ` and (u.display_name ilike '%' || $${n} || '%' or u.telegram_username ilike '%' || $${n} || '%')`;
+  }
+  const total = (await db.query<{ n: number }>(`with ${PAYMENTS_CTE} select count(*)::int as n from x join profiles u on u.id = x.user_id where ${w}`, params))[0].n;
   const rows = await db.query(
     `with ${PAYMENTS_CTE}
      select x.*, u.display_name as user_name, u.telegram_username
@@ -76,7 +91,7 @@ export async function listPayments(o: { filter?: string; page?: number; perPage?
     params,
   );
   return {
-    rows: rows.map((r: any) => ({ ...r, created_at: iso(r.created_at) as string, paid_at: iso(r.paid_at), reminder_sent_at: iso(r.reminder_sent_at), help_requested_at: iso(r.help_requested_at) })) as PaymentRow[],
+    rows: rows.map((r: any) => ({ ...r, created_at: iso(r.created_at) as string, paid_at: iso(r.paid_at), reminder_sent_at: iso(r.reminder_sent_at), help_requested_at: iso(r.help_requested_at), refunded_at: iso(r.refunded_at) })) as PaymentRow[],
     total,
     page,
     perPage,
@@ -107,7 +122,7 @@ export interface PaymentsOverview {
 
 export async function paymentsOverview(): Promise<PaymentsOverview> {
   const db = await getDb();
-  const live = `x.status = 'paid' and not x.is_test`;
+  const live = `x.status = 'paid' and not x.is_test and x.refunded_at is null`;
   const r = (
     await db.query(
       `with ${PAYMENTS_CTE}

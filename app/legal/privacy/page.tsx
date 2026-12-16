@@ -65,6 +65,7 @@ export default function Privacy() {
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li><b>dgt_session</b> — cookie входа в аккаунт, действует до {SESSION_DAYS} дн. или до выхода.</li>
         <li><b>site_lang</b> — cookie выбранного языка лендинга.</li>
+        <li><b>ref</b> — cookie приглашения: запоминает код друга, по ссылке которого вы пришли (30 дней).</li>
         <li>Память браузера (localStorage): сохранённый ход теста (ключи вида <b>dgt:run:…</b>) и отметка, что вы увидели это уведомление (<b>cookie_notice</b>).</li>
         <li>Страница оплаты принадлежит платёжному сервису; он может использовать свои cookie по собственной политике.</li>
       </ul>
