@@ -14,7 +14,7 @@ export interface Funnel {
   days: number;
   steps: FunnelStep[];
   /** начали оплату, но не оплатили (последние) */
-  abandoned: { id: string; display_name: string | null; telegram_username: string | null; created_at: string }[];
+  abandoned: { id: string; display_name: string | null; telegram_username: string | null; trans_lang: string | null; created_at: string }[];
 }
 
 /** Когда человек впервые открыл «Оплату»: пишем один раз, чтобы считать воронку. Ошибки не мешают открыть страницу. */
@@ -68,7 +68,7 @@ export async function getFunnel(days: number): Promise<Funnel> {
     { key: 'paid', label: 'Оплатили', hint: 'без возвратов', count: r.s6 ?? 0 },
   ];
   const ab = await db.query(
-    `select p.id, p.display_name, p.telegram_username, o.created_at
+    `select p.id, p.display_name, p.telegram_username, p.trans_lang, o.created_at
        from profiles p
        join lateral (select created_at from prodamus_orders o where o.user_id = p.id and not o.is_test order by created_at desc limit 1) o on true
       where not p.is_admin and ${since}
@@ -76,5 +76,5 @@ export async function getFunnel(days: number): Promise<Funnel> {
       order by o.created_at desc limit 10`,
     [days],
   );
-  return { days, steps, abandoned: ab.map((x: any) => ({ id: x.id, display_name: x.display_name, telegram_username: x.telegram_username, created_at: new Date(x.created_at).toISOString() })) };
+  return { days, steps, abandoned: ab.map((x: any) => ({ id: x.id, display_name: x.display_name, telegram_username: x.telegram_username, trans_lang: x.trans_lang, created_at: new Date(x.created_at).toISOString() })) };
 }

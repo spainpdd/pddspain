@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FUNNEL_PERIODS, getFunnel } from '@/lib/repo/funnel';
 import { formatDateTime } from '@/lib/admin-format';
 import { UserLink } from '@/components/admin/ui';
+import { followUpLink, followUpMessage } from '@/lib/funnel-message';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,15 +59,25 @@ export default async function AdminFunnel({ searchParams }: { searchParams: { da
       <section className="card overflow-hidden">
         <div className="border-b border-slate-200 px-4 py-3">
           <h2 className="font-semibold">Нажали «Оплатить», но не оплатили</h2>
-          <p className="text-xs text-slate-400">С ними можно связаться и спросить, что помешало (последние 10).</p>
+          <p className="text-xs text-slate-400">Кнопка «Написать» открывает Telegram с готовым сообщением (на языке человека) — ты отправляешь его сам. Последние 10.</p>
         </div>
         <ul className="divide-y divide-slate-200/70 text-sm">
-          {f.abandoned.map((u) => (
-            <li key={u.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <UserLink id={u.id} name={u.display_name} username={u.telegram_username} />
-              <span className="text-xs text-slate-500">{formatDateTime(u.created_at)}</span>
-            </li>
-          ))}
+          {f.abandoned.map((u) => {
+            const link = followUpLink(u.telegram_username, followUpMessage(u.display_name, u.trans_lang));
+            return (
+              <li key={u.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <UserLink id={u.id} name={u.display_name} username={u.telegram_username} />
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-slate-500">{formatDateTime(u.created_at)}</span>
+                  {link ? (
+                    <a href={link} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm" data-testid="funnel-write">Написать</a>
+                  ) : (
+                    <span className="text-xs text-slate-400" title="У человека нет @username в Telegram — открыть чат по ссылке нельзя">нет @username</span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
           {!f.abandoned.length && <li className="p-4 text-slate-500">Таких нет</li>}
         </ul>
       </section>

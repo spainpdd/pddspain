@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import type { Db } from '../lib/db';
 import { makeDb, makeUser, seedContent } from './helpers';
 import { getFunnel, markPayViewed } from '../lib/repo/funnel';
+import { followUpLink, followUpMessage } from '../lib/funnel-message';
 
 let db: Db;
 beforeEach(async () => { db = await makeDb(); });
@@ -12,6 +13,20 @@ afterEach(async () => { await db.close(); });
 
 const answer = async (uid: string, qid: string) =>
   db.query(`insert into answer_log (user_id, question_id, chosen, correct, context) values ($1,$2,'a',true,'test')`, [uid, qid]);
+
+describe('сообщение тем, кто не оплатил', () => {
+  it('текст на языке человека, ссылка только при наличии @username', () => {
+    expect(followUpMessage('Катя Воронина', 'ru')).toMatch(/^Здравствуйте, Катя!/);
+    expect(followUpMessage('Lilit Gabrielyan', 'hy')).toContain('Lilit');
+    expect(followUpMessage(null, 'zh')).toMatch(/^你好！/);
+    const text = followUpMessage('Катя', 'ru');
+    const link = followUpLink('@katya_v', text)!;
+    expect(link.startsWith('https://t.me/katya_v?text=')).toBe(true);
+    expect(decodeURIComponent(link.split('text=')[1])).toBe(text);
+    expect(followUpLink(null, text)).toBeNull();
+    expect(followUpLink('a b', text)).toBeNull();
+  });
+});
 
 describe('воронка в админке', () => {
   it('считает шаги по когорте, каждый шаг включает тех, кто ушёл дальше', async () => {
@@ -35,6 +50,7 @@ describe('воронка в админке', () => {
     const f = await getFunnel(30);
     expect(f.steps.map((s) => s.count)).toEqual([5, 4, 3, 3, 2, 1]);
     expect(f.abandoned.map((x) => x.id)).toEqual([d.id]);
+    expect(f.abandoned[0].trans_lang).toBe('ru');
     expect((await getFunnel(0)).steps[0].count).toBe(5);
   });
 
