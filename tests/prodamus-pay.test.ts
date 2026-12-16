@@ -76,6 +76,27 @@ describe('вебхук Prodamus', () => {
     expect(pay.consent_at).not.toBeNull();
   });
 
+  it('администратору уходит сообщение об оплате один раз; сбой отправки платёж не ломает', async () => {
+    const { processProdamusWebhook } = await import('../lib/prodamus-pay');
+    const u = await makeUser();
+    const id = await createOrder({ userId: u.id, kopecks: 490000, isTest: false, shownCurrency: 'EUR', shownAmount: 49, consentAt: new Date(), plan: 'd100', days: 100 });
+    const adminNotify = vi.fn(async (_info: unknown) => {});
+    const w = webhook(id, '4900.00');
+    await processProdamusWebhook(w.data, w.sign, cfg, notifyNoop, adminNotify);
+    await processProdamusWebhook(w.data, w.sign, cfg, notifyNoop, adminNotify);
+    expect(adminNotify).toHaveBeenCalledTimes(1);
+    expect(adminNotify.mock.calls[0][0]).toMatchObject({ orderNum: id, planTitle: '100 дней', rub: 4900, isTest: false, telegramId: u.telegram_id });
+
+    const u2 = await makeUser();
+    const id2 = await createOrder({ userId: u2.id, kopecks: 490000, isTest: false });
+    const w2 = webhook(id2, '4900.00');
+    const failing = async () => {
+      throw new Error('telegram down');
+    };
+    expect(await processProdamusWebhook(w2.data, w2.sign, cfg, notifyNoop, failing)).toEqual({ status: 200, body: 'OK' });
+    expect(await getOrder(id2)).toMatchObject({ status: 'paid' });
+  });
+
   it('повторное уведомление отвечает 200, но ничего не продлевает и не шлёт второе сообщение', async () => {
     const { processProdamusWebhook } = await import('../lib/prodamus-pay');
     const u = await makeUser();

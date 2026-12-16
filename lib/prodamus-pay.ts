@@ -6,7 +6,7 @@ import { getPlan, type PlanId } from './plans';
 import { getProfile } from './repo/users';
 import { recordPayment } from './repo/billing';
 import { countRecentPendingOrders, createOrder, getOrder, markOrderPaid } from './repo/prodamus';
-import { notifyPaid } from './bot';
+import { notifyAdminPaid, notifyPaid, type AdminPaidInfo } from './bot';
 import { shownAmount, type ShowCurrency } from './currency';
 import { buildPayUrl, formatRub, normalizeFormUrl, parseSumKopecks, verifyPayload } from './prodamus';
 import type { Profile } from './types';
@@ -48,6 +48,7 @@ export async function createProdamusPaymentUrl(user: Profile, opts: { plan: Plan
 }
 
 type Notify = (telegramId: number, until: string) => Promise<void>;
+type NotifyAdmin = (info: AdminPaidInfo) => Promise<void>;
 
 /**
  * Обработка серверного уведомления Prodamus: подпись (заголовок Sign), сверка заказа и суммы, выдача доступа.
@@ -58,6 +59,7 @@ export async function processProdamusWebhook(
   sign: string,
   cfg: { secrets: string[]; testMode: boolean },
   notify: Notify = notifyPaid,
+  adminNotify: NotifyAdmin = notifyAdminPaid,
 ): Promise<{ status: number; body: string }> {
   const secrets = cfg.secrets.filter(Boolean);
   if (secrets.length === 0) return { status: 503, body: 'not configured' };
@@ -97,7 +99,21 @@ export async function processProdamusWebhook(
   });
   if (r.granted) {
     const p = await getProfile(order.user_id);
-    if (p?.access_until) await notify(p.telegram_id, p.access_until).catch(() => {});
+    if (p?.access_until) {
+      await notify(p.telegram_id, p.access_until).catch(() => {});
+      // Только при первой выдаче доступа (повторные уведомления Prodamus сюда не попадают); сбой Telegram платёж не ломает
+      await adminNotify({
+        orderNum: order.order_id,
+        planTitle: getPlan(order.plan)?.title ?? `${order.days} дн.`,
+        rub: order.sum_kopecks / 100,
+        shown: order.shown_currency && order.shown_amount != null ? `${order.shown_amount} ${order.shown_currency}` : null,
+        isTest: order.is_test,
+        userName: p.display_name || '—',
+        username: p.telegram_username,
+        telegramId: p.telegram_id,
+        until: p.access_until,
+      }).catch(() => {});
+    }
   }
   return { status: 200, body: 'OK' };
 }

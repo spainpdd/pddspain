@@ -263,6 +263,36 @@ export async function notifyPaid(telegramId: number, until: string, tg: TgCall =
   }).catch(() => {});
 }
 
+export interface AdminPaidInfo {
+  orderNum: string;
+  planTitle: string;
+  rub: number;
+  shown: string | null;
+  isTest: boolean;
+  userName: string;
+  username: string | null;
+  telegramId: number;
+  until: string;
+}
+
+/** Сообщение администраторам (ADMIN_TELEGRAM_IDS) о новой оплате. Ошибки отправки не пробрасываем: платёж уже принят. */
+export async function notifyAdminPaid(info: AdminPaidInfo, tg: TgCall = callTelegram) {
+  if (!env.botToken) return;
+  const ids = env.adminTelegramIds;
+  if (ids.length === 0) return;
+  const who = `${esc(info.userName)}${info.username ? ` (@${esc(info.username)})` : ''}, id ${info.telegramId}`;
+  const lines = [
+    `${info.isTest ? '🧪 Тестовая оплата' : '💰 Новая оплата'}: <b>${esc(info.planTitle)}</b>`,
+    `Сумма: <b>${info.rub.toLocaleString('ru-RU')} ₽</b>${info.shown ? ` (на сайте: ${esc(info.shown)})` : ''}`,
+    `Пользователь: ${who}`,
+    `Доступ до: ${isLifetimeAccess(info.until) ? 'навсегда' : new Date(info.until).toLocaleDateString('ru-RU')}`,
+    `Заказ № ${esc(info.orderNum)}`,
+  ];
+  await Promise.all(
+    ids.map((id) => tg('sendMessage', { chat_id: id, parse_mode: 'HTML', text: lines.join('\n') }).catch(() => {})),
+  );
+}
+
 /** Уведомление о подарочном доступе от администратора */
 export async function notifyGift(telegramId: number, until: string, tg: TgCall = callTelegram): Promise<boolean> {
   if (!env.botToken) return false;
