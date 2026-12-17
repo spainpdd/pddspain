@@ -11,6 +11,7 @@ const nav = [
   ['/admin/users', 'Пользователи'],
   ['/admin/payments', 'Платежи'],
   ['/admin/funnel', 'Воронка'],
+  ['/admin/announce', 'Рассылка'],
   ['/admin/reports', 'Сообщения'],
   ['/admin/claims', 'Гарантия'],
   ['/admin/questions', 'Вопросы'],

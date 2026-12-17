@@ -237,6 +237,7 @@ export interface AuditRow {
 export const AUDIT_ACTIONS: Record<string, string> = {
   grant_days: 'Выдача дней доступа',
   refund_order: 'Возврат по заказу',
+  announce_send: 'Рассылка-анонс',
   set_access_until: 'Установка даты доступа',
   end_access: 'Закрытие доступа',
   set_admin: 'Права администратора',
