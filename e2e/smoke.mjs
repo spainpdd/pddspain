@@ -64,6 +64,11 @@ try {
   ok(page.url().endsWith('/login'), 'без входа /dashboard перекидывает на /login');
   await shot(page, '02-login');
   await page.getByTestId('dev-login').click();
+  // новый пользователь сначала выбирает язык
+  await page.waitForURL('**/welcome');
+  ok(await page.getByTestId('welcome').isVisible(), 'после первого входа открывается выбор языка');
+  await page.getByTestId('welcome-lang-ru').click();
+  await page.getByTestId('welcome-start').click();
   await page.waitForURL('**/dashboard');
   ok(await page.getByTestId('stat-answers').textContent() === '0', 'после входа: 0 ответов');
   await shot(page, '03-dashboard');
@@ -80,16 +85,14 @@ try {
   ok((await page.getByTestId('counter').textContent()).trim() === '1 / 30', 'счётчик 1 / 30');
   ok(!(await page.getByTestId('explanation').isVisible().catch(() => false)), 'пояснение скрыто до ответа');
   // перевод в любой момент
-  await page.getByTestId('trans-ru').click();
+  // после выбора языка перевод уже включён (на выбранном языке); одна кнопка включает и выключает его
   const esText = (await page.getByTestId('q-text').textContent()).trim();
-  ok((await page.getByTestId('q-text-tr').textContent()).trim() === ruByEs.get(esText), 'перевод на RU показывается под вопросом');
-  await page.getByTestId('trans-hy').click();
-  ok(/[Ա-֏]/.test(await page.getByTestId('q-text-tr').textContent()), 'переключение на армянский работает');
-  await page.getByTestId('trans-hy').click();
-  ok(!(await page.getByTestId('q-text-tr').isVisible().catch(() => false)), 'перевод выключается повторным нажатием');
-  await page.getByTestId('study-en').click();
-  ok((await page.getByTestId('q-text').textContent()).trim() !== esText, 'язык изучения переключается на EN');
-  await page.getByTestId('study-es').click();
+  ok((await page.getByTestId('q-text-tr').textContent()).trim() === ruByEs.get(esText), 'перевод на выбранный язык показывается под вопросом');
+  await page.getByTestId('trans-toggle').click();
+  ok(!(await page.getByTestId('q-text-tr').isVisible().catch(() => false)), 'перевод выключается кнопкой');
+  await page.getByTestId('trans-toggle').click();
+  ok((await page.getByTestId('q-text-tr').textContent()).trim() === ruByEs.get(esText), 'и включается снова');
+  ok((await page.getByTestId('trans-hy').count()) === 0, 'других языков перевода в тесте нет');
   // ответ + пояснение сразу
   const right = correctByEs.get(esText);
   const wrongOpt = ['a', 'b', 'c'].find((x) => x !== right);
@@ -99,7 +102,6 @@ try {
   ok((await page.getByTestId(`opt-${wrongOpt}`).getAttribute('data-state')) === 'wrong', 'выбранный неверный — красным');
   ok((await page.getByTestId('err-chip').textContent()).includes('1'), 'счётчик ошибок = 1');
   await shot(page, '05-question-wrong');
-  await page.getByTestId('trans-ru').click();
   ok(await page.getByTestId('explanation-tr').isVisible(), 'перевод пояснения показывается');
   await shot(page, '06-question-translated');
   await page.getByTestId('next').click();

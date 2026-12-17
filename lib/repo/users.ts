@@ -3,7 +3,7 @@ import { env } from '../env';
 import type { Profile, StudyLang, TransLang } from '../types';
 
 export const PROFILE_COLS = `id, telegram_id, telegram_username, display_name, photo_url, study_lang, trans_lang,
-  auto_translate, notify, is_admin, access_until, guarantee_eligible, free_errors_used_at, exam_passed_at, created_at, blocked_at`;
+  auto_translate, no_translation, onboarded_at, notify, is_admin, access_until, guarantee_eligible, free_errors_used_at, exam_passed_at, created_at, blocked_at`;
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : ((v as string | null) ?? null));
 
@@ -14,6 +14,7 @@ export function mapProfile(r: any): Profile {
     exam_passed_at: iso(r.exam_passed_at),
     free_errors_used_at: iso(r.free_errors_used_at),
     created_at: iso(r.created_at) as string,
+    onboarded_at: iso(r.onboarded_at),
     blocked_at: iso(r.blocked_at),
   };
 }
@@ -67,7 +68,7 @@ export async function getProfileByTelegramId(tid: number): Promise<Profile | nul
 
 export async function updateSettings(
   id: string,
-  s: { study_lang?: StudyLang; trans_lang?: TransLang; auto_translate?: boolean; notify?: boolean },
+  s: { study_lang?: StudyLang; trans_lang?: TransLang; auto_translate?: boolean; no_translation?: boolean; notify?: boolean; onboarded?: boolean },
 ): Promise<Profile | null> {
   const db = await getDb();
   const rows = await db.query(
@@ -75,9 +76,11 @@ export async function updateSettings(
        study_lang     = coalesce($2, study_lang),
        trans_lang     = coalesce($3, trans_lang),
        auto_translate = coalesce($4, auto_translate),
-       notify         = coalesce($5, notify)
+       notify         = coalesce($5, notify),
+       no_translation = coalesce($6, no_translation),
+       onboarded_at   = case when $7::boolean then coalesce(onboarded_at, now()) else onboarded_at end
      where id = $1 returning ${PROFILE_COLS}`,
-    [id, s.study_lang ?? null, s.trans_lang ?? null, s.auto_translate ?? null, s.notify ?? null],
+    [id, s.study_lang ?? null, s.trans_lang ?? null, s.auto_translate ?? null, s.notify ?? null, s.no_translation ?? null, s.onboarded === true],
   );
   return rows[0] ? mapProfile(rows[0]) : null;
 }

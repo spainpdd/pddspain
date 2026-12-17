@@ -13,7 +13,7 @@ interface Props {
   category?: TestCategory;
   testNumber?: number;
   questions: PlayerQuestion[];
-  settings: { study: StudyLang; trans: TransLang; auto: boolean };
+  settings: { study: StudyLang; trans: TransLang; auto: boolean; noTrans: boolean };
   /** Номер, который видит пользователь (сквозной в общем списке); по умолчанию — testNumber */
   displayNumber?: number;
   /** Что предложить после сданного теста: следующий тест, проверка (закрепление) или ничего */
@@ -41,7 +41,7 @@ async function post(url: string, body: unknown) {
 export default function TestPlayer({ mode, category, testNumber, questions, settings, displayNumber, after = null, adminNav = false, freeErrors = false }: Props) {
   const router = useRouter();
   const t = useT();
-  const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
+  const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto && !settings.noTrans, translate: !settings.noTrans });
   const [phase, setPhase] = useState<Phase>('play');
   const [result, setResult] = useState<SubmitResult | null>(null);
   const [errorsSummary, setErrorsSummary] = useState<{ correct: number; wrong: number; remaining: number; questions: number } | null>(null);
@@ -56,11 +56,7 @@ export default function TestPlayer({ mode, category, testNumber, questions, sett
   const label = mode === 'test' ? t('Тест {n}', { n: shownNumber ?? '' }) : freeErrors ? t('Ошибки · бесплатный разбор') : t('Ошибки');
   const [askExit, setAskExit] = useState(false);
 
-  const changeLang = useCallback((l: LangState) => {
-    setLang(l);
-    // язык изучения и перевода запоминаем в профиле (без ожидания ответа)
-    fetch('/api/me', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ study_lang: l.study, trans_lang: l.trans }) }).catch(() => {});
-  }, []);
+  const changeLang = useCallback((l: LangState) => setLang(l), []);
 
   const exit = () => router.push(mode === 'test' ? '/test' : '/dashboard');
 

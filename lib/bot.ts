@@ -48,7 +48,7 @@ async function sendQuestionOfDay(tg: TgCall, chatId: number, profile: Profile, p
   await tg('sendMessage', {
     chat_id: chatId,
     parse_mode: 'HTML',
-    text: prefix + questionText(q, profile.trans_lang),
+    text: prefix + questionText(q, profile.no_translation ? null : profile.trans_lang),
     reply_markup: answerKeyboard(q.id, choicesOf(q)),
   });
   return true;
@@ -163,7 +163,7 @@ async function handleCallback(cb: any, tg: TgCall) {
     await tg('editMessageReplyMarkup', {
       chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] },
     }).catch(() => {});
-    const exp = explanationFor(r.question, profile.trans_lang);
+    const exp = explanationFor(r.question, profile.no_translation ? null : profile.trans_lang);
     const head = r.correct
       ? '✅ <b>Верно!</b>'
       : `❌ <b>Неверно.</b> Правильный ответ: <b>${r.question.correct.toUpperCase()}</b>\nВопрос сохранён в раздел «Ошибки».`;
@@ -198,7 +198,7 @@ export async function sendDailyBroadcast(tg: TgCall = callTelegram, delayMs = 40
       await tg('sendMessage', {
         chat_id: u.telegram_id,
         parse_mode: 'HTML',
-        text: recap + questionText(q, u.trans_lang),
+        text: recap + questionText(q, u.no_translation ? null : u.trans_lang),
         reply_markup: answerKeyboard(q.id, choicesOf(q)),
       });
       res.sent++;

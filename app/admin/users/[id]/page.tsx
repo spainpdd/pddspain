@@ -47,7 +47,7 @@ export default async function UserCard({ params }: { params: { id: string } }) {
           <div><dt className="inline text-slate-400">Регистрация: </dt><dd className="inline">{formatDateTime(u.created_at)}</dd></div>
           <div><dt className="inline text-slate-400">Последний визит: </dt><dd className="inline">{timeAgo(u.last_seen_at)}</dd></div>
           <div><dt className="inline text-slate-400">Доступ до: </dt><dd className="inline">{u.access_until ? formatDateTime(u.access_until) : '—'}</dd></div>
-          <div><dt className="inline text-slate-400">Язык теста / перевод: </dt><dd className="inline">{u.study_lang.toUpperCase()} / {u.trans_lang.toUpperCase()}{u.auto_translate ? ' (авто)' : ''}</dd></div>
+          <div><dt className="inline text-slate-400">Язык теста / перевод: </dt><dd className="inline">{u.study_lang.toUpperCase()} / {u.trans_lang.toUpperCase()}{u.no_translation ? ' (без перевода)' : u.auto_translate ? ' (авто)' : ''}{u.onboarded_at ? '' : ' · язык ещё не выбирал(а)'}</dd></div>
           <div><dt className="inline text-slate-400">Рассылка: </dt><dd className="inline">{u.notify ? 'включена' : 'выключена'}</dd></div>
           <div><dt className="inline text-slate-400">Гарантия: </dt><dd className="inline">{u.exam_passed_at ? `сдал(а) ${formatDateOnly(u.exam_passed_at)}` : u.guarantee_eligible ? 'действует' : 'нет'}</dd></div>
           <div className="sm:col-span-2 lg:col-span-3"><dt className="inline text-slate-400">ID профиля: </dt><dd className="inline font-mono text-xs">{u.id}</dd></div>

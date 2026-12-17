@@ -25,7 +25,7 @@ export default async function ErrorsPage() {
             key={`free:${free.map((q) => q.id).join('')}`}
             mode="errors"
             questions={free}
-            settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate }}
+            settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate, noTrans: user.no_translation }}
             freeErrors
           />
         );
@@ -76,7 +76,7 @@ export default async function ErrorsPage() {
       key={`${batch.map((q) => q.id).join('')}:${Date.now()}`}
       mode="errors"
       questions={batch}
-      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate }}
+      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate, noTrans: user.no_translation }}
     />
   );
 }

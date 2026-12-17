@@ -10,7 +10,7 @@ async function patchMe(body: Record<string, unknown>) {
   await fetch('/api/me', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 }
 
-export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: boolean; notify: boolean }) {
+export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: boolean; noTrans: boolean; notify: boolean }) {
   const t = useT();
   const router = useRouter();
   const [s, setS] = useState(props);
@@ -19,7 +19,7 @@ export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: 
     const n = { ...s, ...patch };
     setS(n);
     setSaved(false);
-    patchMe({ study_lang: n.study, trans_lang: n.trans, auto_translate: n.auto, notify: n.notify }).then(() => {
+    patchMe({ study_lang: n.study, trans_lang: n.trans, auto_translate: n.auto, no_translation: n.noTrans, notify: n.notify }).then(() => {
       setSaved(true);
       if (patch.trans) router.refresh();
     });
@@ -29,7 +29,7 @@ export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: 
   return (
     <div className="card space-y-4 p-4">
       <div>
-        <span className="label">{t('Учу билеты на')}</span>
+        <span className="label">{t('Язык экзамена и вопросов')}</span>
         <div className="flex gap-1 rounded-xl bg-ink p-1">
           {(['es', 'en'] as StudyLang[]).map((l) => (
             <button key={l} className={seg(s.study === l)} onClick={() => update({ study: l })}>{l === 'es' ? 'Español' : 'English'}</button>
@@ -44,7 +44,8 @@ export function SettingsForm(props: { study: StudyLang; trans: TransLang; auto: 
           ))}
         </div>
       </div>
-      <Toggle label={t('Показывать перевод сразу')} checked={s.auto} onChange={(v) => update({ auto: v })} />
+      <Toggle label={t('Переводить вопросы на этот язык')} checked={!s.noTrans} onChange={(v) => update({ noTrans: !v })} />
+      {!s.noTrans && <Toggle label={t('Показывать перевод сразу')} checked={s.auto} onChange={(v) => update({ auto: v })} />}
       <Toggle label={t('«Вопрос дня» и полезные материалы в Telegram')} checked={s.notify} onChange={(v) => update({ notify: v })} />
       <p className="h-4 text-xs text-slate-500">{saved ? t('Сохранено') : ''}</p>
     </div>

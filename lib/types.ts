@@ -48,6 +48,10 @@ export interface Profile {
   study_lang: StudyLang;
   trans_lang: TransLang;
   auto_translate: boolean;
+  /** «Учу без перевода»: перевод вопросов не показываем (язык интерфейса остаётся trans_lang) */
+  no_translation: boolean;
+  /** Когда прошёл выбор языка при первом входе; null — ещё не проходил */
+  onboarded_at: string | null;
   notify: boolean;
   is_admin: boolean;
   access_until: string | null;

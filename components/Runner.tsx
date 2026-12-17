@@ -2,10 +2,10 @@
 
 /**
  * Прохождение последовательности вопросов: вопрос → выбор варианта → пояснение → «Далее».
- * Переводом на RU/HY можно переключаться в любой момент (на текущем вопросе и на следующих).
+ * Перевод на выбранный в профиле язык включается и выключается одной кнопкой в любой момент.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, Languages } from 'lucide-react';
 import type { AnswerMap, Choice, Lang, PlayerQuestion, StudyLang, TransLang } from '@/lib/types';
 import { CHOICES, choicesOf } from '@/lib/types';
 import { DGT_SITE, DGT_SOURCE_NAME } from '@/lib/legal-notes';
@@ -18,6 +18,8 @@ export interface LangState {
   study: StudyLang;
   trans: TransLang;
   showTrans: boolean;
+  /** false — человек учит без перевода: кнопка перевода не показывается */
+  translate: boolean;
 }
 
 interface Props {
@@ -173,13 +175,12 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
 
   const study = pick(q, lang.study);
   const trans: Lang = lang.trans;
-  const tr = lang.showTrans ? q.i18n[trans] ?? null : null;
-  const missingTr = lang.showTrans && !q.i18n[trans];
+  const showing = lang.translate && lang.showTrans;
+  const tr = showing ? q.i18n[trans] ?? null : null;
+  const missingTr = showing && !q.i18n[trans];
   const pct = ((idx + (chosen ? 1 : 0)) / questions.length) * 100;
   const remaining = deadlineAt ? Math.max(0, deadlineAt - now) : null;
 
-  const chip = (active: boolean) =>
-    cn('chip', active ? 'bg-brand-600 text-white' : 'bg-white text-slate-500 hover:text-slate-900');
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-ink" data-testid="runner">
@@ -214,30 +215,18 @@ export default function Runner({ questions, lang, onLang, onFinish, onExit, coun
         </div>
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2 pb-3">
           <div className="flex items-center gap-1.5">
-            <div className="flex gap-1 rounded-full bg-slate-100 p-0.5">
-              {(['es', 'en'] as StudyLang[]).map((l) => (
-                <button key={l} className={chip(lang.study === l)} onClick={() => onLang({ ...lang, study: l })} data-testid={`study-${l}`}>
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
-            <span className="text-slate-400">→</span>
-            <div className="flex gap-1 rounded-full bg-slate-100 p-0.5">
-              {(['ru', 'hy', 'zh'] as TransLang[]).map((l) => {
-                const active = lang.showTrans && lang.trans === l;
-                return (
-                  <button
-                    key={l}
-                    className={chip(active)}
-                    onClick={() => onLang(active ? { ...lang, showTrans: false } : { ...lang, trans: l, showTrans: true })}
-                    aria-pressed={active}
-                    data-testid={`trans-${l}`}
-                  >
-                    {l.toUpperCase()}
-                  </button>
-                );
-              })}
-            </div>
+            {lang.translate && (
+              <button
+                type="button"
+                className={cn('chip inline-flex items-center gap-1.5', lang.showTrans ? 'bg-brand-600 text-white' : 'bg-white text-slate-500 hover:text-slate-900')}
+                onClick={() => onLang({ ...lang, showTrans: !lang.showTrans })}
+                aria-pressed={lang.showTrans}
+                aria-label={t('Перевод')}
+                data-testid="trans-toggle"
+              >
+                <Languages size={14} aria-hidden /> {t('Перевод')} · {trans.toUpperCase()}
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2 text-xs">
             {label && <span className="text-slate-500">{label}</span>}

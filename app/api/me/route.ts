@@ -31,6 +31,8 @@ export async function PATCH(req: Request) {
   }
   if (b.auto_translate !== undefined) patch.auto_translate = !!b.auto_translate;
   if (b.notify !== undefined) patch.notify = !!b.notify;
+  if (b.no_translation !== undefined) patch.no_translation = !!b.no_translation;
+  if (b.onboarded === true) patch.onboarded = true;
   const p = await updateSettings(a.user.id, patch);
   return json({ profile: p ?? (await getProfile(a.user.id)) });
 }

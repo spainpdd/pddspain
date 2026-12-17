@@ -47,7 +47,7 @@ export default async function ProfilePage() {
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-slate-400">{t('Язык')}</h2>
-        <SettingsForm study={user.study_lang} trans={user.trans_lang} auto={user.auto_translate} notify={user.notify} />
+        <SettingsForm study={user.study_lang} trans={user.trans_lang} auto={user.auto_translate} noTrans={user.no_translation} notify={user.notify} />
       </section>
 
       <section>

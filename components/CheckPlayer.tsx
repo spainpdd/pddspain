@@ -22,7 +22,7 @@ interface Props {
   final: boolean;
   tests: RunTestWithQuestions[];
   minutes: number;
-  settings: { study: StudyLang; trans: TransLang; auto: boolean };
+  settings: { study: StudyLang; trans: TransLang; auto: boolean; noTrans: boolean };
 }
 
 interface Stored {
@@ -46,7 +46,7 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
   const tr = useT();
   const storeKey = `dgt:check:${runId}`;
   const runnerKey = (i: number) => `${storeKey}:${tests[i].key}`;
-  const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto });
+  const [lang, setLang] = useState<LangState>({ study: settings.study, trans: settings.trans, showTrans: settings.auto && !settings.noTrans, translate: !settings.noTrans });
   const [stored, setStored] = useState<Stored | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -140,10 +140,7 @@ export default function CheckPlayer({ runId, milestone, final, tests, minutes, s
     [finishTest, idx],
   );
 
-  const changeLang = useCallback((l: LangState) => {
-    setLang(l);
-    fetch('/api/me', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ study_lang: l.study, trans_lang: l.trans }) }).catch(() => {});
-  }, []);
+  const changeLang = useCallback((l: LangState) => setLang(l), []);
 
   const deadline = stored?.started[finished] ? stored.started[finished] + limitMs : undefined;
   const title = final ? tr('Финальная проверка') : tr('Проверка: закрепление');

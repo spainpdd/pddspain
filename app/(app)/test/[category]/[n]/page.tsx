@@ -42,7 +42,7 @@ export default async function TestPage({ params }: { params: { category: string;
       category={category}
       testNumber={n}
       questions={questions}
-      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate }}
+      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate, noTrans: user.no_translation }}
       displayNumber={item.display}
       after={after}
       adminNav={!!user.is_admin}

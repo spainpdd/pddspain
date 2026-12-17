@@ -33,7 +33,7 @@ export default async function CheckpointPage({ params }: { params: { milestone: 
       final={run.kind === 'final'}
       tests={tests}
       minutes={CHECK_MINUTES}
-      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate }}
+      settings={{ study: user.study_lang, trans: user.trans_lang, auto: user.auto_translate, noTrans: user.no_translation }}
     />
   );
 }

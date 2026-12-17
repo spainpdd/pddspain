@@ -54,12 +54,12 @@ function block(lang: string, c: Content) {
 }
 
 /** Текст «вопроса дня»: испанский оригинал + перевод на язык пользователя (если есть) */
-export function questionText(q: PlayerQuestion, trans: Lang, title = '🚦 Вопрос дня'): string {
+export function questionText(q: PlayerQuestion, trans: Lang | null, title = '🚦 Вопрос дня'): string {
   const es = q.i18n.es;
   if (!es) return `${title}\n\n(нет текста)`;
   const parts = [`<b>${title}</b>`, block('es', es)];
-  const tr = q.i18n[trans];
-  if (tr) parts.push(block(trans, tr));
+  const tr = trans ? q.i18n[trans] : null;
+  if (trans && tr) parts.push(block(trans, tr));
   parts.push('<i>Выберите ответ кнопкой ниже 👇</i>');
   return parts.join('\n\n');
 }
@@ -78,6 +78,6 @@ export function openAppKeyboard(path = '/dashboard', label = 'Открыть п�
   return { inline_keyboard: [[{ text: label, url: env.siteUrl + path }]] };
 }
 
-export function explanationFor(q: PlayerQuestion, trans: Lang): string | null {
-  return q.i18n[trans]?.explanation || q.i18n.es?.explanation || null;
+export function explanationFor(q: PlayerQuestion, trans: Lang | null): string | null {
+  return (trans ? q.i18n[trans]?.explanation : null) || q.i18n.es?.explanation || null;
 }

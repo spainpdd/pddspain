@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { countOpenErrors } from '@/lib/repo/users';
 import BottomNav from '@/components/BottomNav';
@@ -8,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  if (!user.onboarded_at) redirect('/welcome');
   const errorsOpen = await countOpenErrors(user.id);
   return (
     <UiProvider lang={uiLangOf(user.trans_lang)}>
