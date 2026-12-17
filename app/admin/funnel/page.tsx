@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FUNNEL_PERIODS, getFunnel } from '@/lib/repo/funnel';
+import { FUNNEL_PERIODS, getFunnel, type FunnelSegment } from '@/lib/repo/funnel';
 import { formatDateTime } from '@/lib/admin-format';
 import { UserLink } from '@/components/admin/ui';
 import { followUpLink, followUpMessage } from '@/lib/funnel-message';
@@ -7,6 +7,44 @@ import { followUpLink, followUpMessage } from '@/lib/funnel-message';
 export const dynamic = 'force-dynamic';
 
 const periodLabel = (d: number) => (d === 0 ? 'За всё время' : `${d} дней`);
+
+const COLS = ['Зарег.', 'Решали', '3 теста', 'Открыли оплату', 'Нажали «Оплатить»', 'Оплатили'];
+
+function SegmentTable({ title, hint, rows }: { title: string; hint: string; rows: FunnelSegment[] }) {
+  return (
+    <section className="card overflow-hidden" data-testid={`segments-${title}`}>
+      <div className="border-b border-slate-200 px-4 py-3">
+        <h2 className="font-semibold">{title}</h2>
+        <p className="text-xs text-slate-400">{hint}</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-slate-500">
+              <th className="px-4 py-2 font-medium">Группа</th>
+              {COLS.map((c) => <th key={c} className="px-2 py-2 text-right font-medium">{c}</th>)}
+              <th className="px-4 py-2 text-right font-medium">Оплатили, %</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200/70">
+            {rows.map((r) => {
+              const reg = r.counts[0];
+              const paid = r.counts[5];
+              return (
+                <tr key={r.key}>
+                  <td className="px-4 py-2.5 font-medium">{r.label}</td>
+                  {r.counts.map((n, i) => <td key={i} className="px-2 py-2.5 text-right tabular-nums">{n}</td>)}
+                  <td className="px-4 py-2.5 text-right tabular-nums">{reg ? `${Math.round((paid / reg) * 1000) / 10}%` : '—'}</td>
+                </tr>
+              );
+            })}
+            {!rows.length && <tr><td colSpan={8} className="p-4 text-slate-500">Нет данных</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 export default async function AdminFunnel({ searchParams }: { searchParams: { days?: string } }) {
   const asked = Number(searchParams.days);
@@ -40,6 +78,7 @@ export default async function AdminFunnel({ searchParams }: { searchParams: { da
                 <div>
                   <div className="font-semibold">{i + 1}. {s.label}</div>
                   <div className="text-xs text-slate-400">{s.hint}</div>
+                  {s.note && <div className="mt-0.5 text-xs text-slate-500" data-testid={`funnel-note-${s.key}`}>{s.note}</div>}
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-bold">{s.count}</div>
@@ -55,6 +94,9 @@ export default async function AdminFunnel({ searchParams }: { searchParams: { da
           );
         })}
       </ol>
+
+      <SegmentTable title="По языкам" hint="Язык приложения, который человек выбрал сам или получил по лендингу. Видно, где труднее платить или учиться." rows={f.byLang} />
+      <SegmentTable title="По источнику" hint="Пришёл по ссылке друга или сам. В каждой строке числа — сколько человек дошло до шага (шаги идут слева направо)." rows={f.bySource} />
 
       <section className="card overflow-hidden">
         <div className="border-b border-slate-200 px-4 py-3">

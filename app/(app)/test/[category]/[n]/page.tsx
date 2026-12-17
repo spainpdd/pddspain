@@ -20,7 +20,7 @@ export default async function TestPage({ params }: { params: { category: string;
   if (!item) notFound();
   if (item.status === 'locked') redirect('/test');
   const acc = await accessInfo(user);
-  if (!canOpenTest(item, acc)) redirect('/pay');
+  if (!canOpenTest(item, acc)) redirect('/pay?from=paywall');
   await registerFreeAccess(user.id, item, acc);
 
   const questions = await getTestQuestions(category, n);

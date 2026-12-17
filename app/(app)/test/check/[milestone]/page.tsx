@@ -13,7 +13,7 @@ export default async function CheckpointPage({ params }: { params: { milestone: 
   const milestone = Number(params.milestone);
   if (!Number.isInteger(milestone) || milestone < 1) notFound();
   const acc = await accessInfo(user);
-  if (!canOpenCheckpoint(milestone, acc.paid)) redirect('/pay');
+  if (!canOpenCheckpoint(milestone, acc.paid)) redirect('/pay?from=paywall');
 
   let run;
   try {

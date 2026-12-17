@@ -28,6 +28,44 @@ describe('сообщение тем, кто не оплатил', () => {
   });
 });
 
+describe('воронка: платный тест и разбивки', () => {
+  it('«упёрся в платный тест» ставится только с ?from=paywall и один раз', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    await markPayViewed(a.id, false); // просто зашёл на оплату из меню
+    await markPayViewed(b.id, true);
+    await markPayViewed(b.id, false); // повторное открытие не стирает метку
+    const rows = await db.query('select id, paywall_hit_at, pay_viewed_at from profiles where id in ($1,$2)', [a.id, b.id]);
+    const byId = Object.fromEntries(rows.map((r: any) => [r.id, r]));
+    expect(byId[a.id].paywall_hit_at).toBeNull();
+    expect(byId[a.id].pay_viewed_at).toBeTruthy();
+    expect(byId[b.id].paywall_hit_at).toBeTruthy();
+    const f = await getFunnel(30);
+    expect(f.steps.map((s) => s.key)).toEqual(['registered', 'answered', 'tests3', 'viewed', 'started', 'paid']);
+    expect(f.steps.map((s) => s.count)).toEqual([2, 2, 2, 2, 0, 0]);
+    expect(f.steps[3].note).toBe('из них упёрлись в платный тест: 1');
+  });
+
+  it('разбивка по языкам и по источнику', async () => {
+    const ru = await makeUser();
+    const hy = await makeUser();
+    const hy2 = await makeUser();
+    await db.query(`update profiles set trans_lang = 'hy' where id in ($1,$2)`, [hy.id, hy2.id]);
+    await db.query(`update profiles set referred_by = $2 where id = $1`, [hy2.id, ru.id]);
+    await db.query(`insert into prodamus_orders (user_id, sum_rub, status, paid_at) values ($1, 100, 'paid', now())`, [hy2.id]);
+    const f = await getFunnel(0);
+    const lang = Object.fromEntries(f.byLang.map((s) => [s.key, s.counts]));
+    expect(lang.ru[0]).toBe(1);
+    expect(lang.hy[0]).toBe(2);
+    expect(lang.hy[5]).toBe(1);
+    const src = Object.fromEntries(f.bySource.map((s) => [s.key, s.counts]));
+    expect(src.referral[0]).toBe(1);
+    expect(src.referral[5]).toBe(1);
+    expect(src.direct[0]).toBe(2);
+    expect(src.direct[5]).toBe(0);
+  });
+});
+
 describe('воронка в админке', () => {
   it('считает шаги по когорте, каждый шаг включает тех, кто ушёл дальше', async () => {
     const ids = await seedContent(db, { tests: 3, size: 2 });

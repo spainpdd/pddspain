@@ -57,7 +57,7 @@ export default async function TestsListPage() {
             const allowed = canOpenTest(t, acc);
             const locked = t.status === 'locked';
             const tone: ErrorTone = !locked && allowed ? errorTone(t.best_errors) : 'none';
-            const href = locked ? null : allowed ? `/test/${t.category}/${t.number}` : '/pay';
+            const href = locked ? null : allowed ? `/test/${t.category}/${t.number}` : '/pay?from=paywall';
             const cls = cn(
               'relative flex aspect-square flex-col items-center justify-center rounded-2xl border text-lg font-semibold transition',
               tone === 'perfect' && TONE_CLS.perfect,
@@ -120,7 +120,7 @@ function CheckTile({ cp, open, tr }: { cp: CheckpointInfo; open: boolean; tr: Ui
   const passed = cp.status === 'passed';
   const locked = cp.status === 'locked';
   const Icon = final ? Trophy : Target;
-  const href = locked ? null : open ? `/test/check/${cp.milestone}` : '/pay';
+  const href = locked ? null : open ? `/test/check/${cp.milestone}` : '/pay?from=paywall';
   const cls = cn(
     'col-span-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition',
     passed && 'border-green-600/50 bg-green-500/15 text-green-800',

@@ -13,10 +13,10 @@ import { markPayViewed } from '@/lib/repo/funnel';
 
 export const metadata = { title: 'Доступ' };
 
-export default async function PayPage() {
+export default async function PayPage({ searchParams }: { searchParams: { from?: string } }) {
   const user = await requireUser();
   const [acc, prices] = await Promise.all([accessInfo(user), getPlanPrices()]);
-  await markPayViewed(user.id);
+  await markPayViewed(user.id, searchParams.from === 'paywall');
   const t = makeT(uiLangOf(user.trans_lang));
   const cur = getDisplayCurrency(user.trans_lang);
   const plans: PlanView[] = PLANS.map((p) => ({
